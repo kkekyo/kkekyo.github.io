@@ -85,7 +85,7 @@ function initSearch() {
   const btn = document.getElementById("searchBtn"); if (!btn) return;
   btn.setAttribute("aria-label", T("search")); const lbl = btn.querySelector(".ns-label"); if (lbl) lbl.textContent = T("search");
   let dlg = null, input, list, status, index = null, loading = null, items = [], active = -1;
-  const load = () => loading || (loading = fetch("search.json", { credentials: "omit" }).then(r => (r.ok ? r.json() : [])).catch(() => []).then(j => {
+  const load = () => loading || (loading = fetch("search.json", { credentials: "omit" }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(j => j || clientIndex()).then(j => {
     index = (Array.isArray(j) ? j : []).map(e => ({ e, ft: fold(e.t), fx: fold((e.p || "") + " " + (e.x || "")) }));
     if (input && input.value) run();
   }));
@@ -170,6 +170,33 @@ function initSearch() {
     if ((e.key === "k" || e.key === "K" || e.key === "л" || e.key === "Л") && (e.ctrlKey || e.metaKey)) { e.preventDefault(); open(); }
     else if (e.key === "/" && !typing) { e.preventDefault(); open(); }
   });
+}
+
+/* Запасний індекс пошуку, якщо сайт опубліковано без збирання (немає search.json): читаємо сторінки прямо в браузері */
+const SEARCH_PAGES = ["index.html", "about.html", "services.html", "service-konsultaciyi.html", "service-nevrologiya.html", "service-neyrokhirurhiya.html", "service-diahnostyka.html", "service-laboratoriya.html", "prices.html", "doctors.html", "contacts.html", "privacy.html"];
+async function clientIndex() {
+  const idx = [], n = SavaCore.norm;
+  const content = CONTENT || SavaCore.normalize(await fetchContent());
+  const txt = el => (el ? n(el.textContent) : "");
+  await Promise.all(SEARCH_PAGES.map(async p => {
+    try {
+      const r = await fetch(p, { credentials: "omit" }); if (!r.ok) return;
+      const d = new DOMParser().parseFromString(await r.text(), "text/html"), main = d.getElementById("main"); if (!main) return;
+      const h1 = txt(main.querySelector("h1")) || p, md = d.querySelector('meta[name="description"]');
+      idx.push({ k: "page", t: h1, x: md ? md.getAttribute("content") || "" : "", u: p });
+      main.querySelectorAll("h2, h3").forEach(h => {
+        if (h.closest("[data-render]") || h.closest(".banner") || h.classList.contains("sr-only")) return;
+        let x = "", s = h.nextElementSibling;
+        while (s && !/^H[1-3]$/.test(s.tagName) && x.length < 300) { x += " " + s.textContent; s = s.nextElementSibling; }
+        if (!x.trim() && h.parentElement) x = Array.from(h.parentElement.children).filter(c => c !== h).map(c => c.textContent).join(" ");
+        idx.push({ k: "section", t: txt(h), p: h1, x: n(x).slice(0, 200), u: p });
+      });
+    } catch (e) { /* пропускаємо сторінку */ }
+  }));
+  const catPage = {}; content.categories.forEach(c => { catPage[c.id] = c.page || "prices.html"; });
+  content.services.forEach(s => idx.push({ k: "service", t: SavaCore.tr(s, "name", LANG), x: [SavaCore.tr(s, "note", LANG), SavaCore.money(s.price, LANG)].filter(Boolean).join(" · "), u: catPage[s.cat] + "#" + s.id }));
+  content.doctors.forEach(d => idx.push({ k: "doctor", t: SavaCore.tr(d, "name", LANG), x: [SavaCore.tr(d, "role", LANG), SavaCore.tr(d, "bio", LANG)].filter(Boolean).join(" · "), u: "doctors.html#" + d.id }));
+  return idx;
 }
 
 /* Підсвітити рядок, на який перейшли за посиланням (#послуга, #лікар) */
