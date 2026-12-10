@@ -1,0 +1,198 @@
+/* Збирання сайту для GitHub Pages (npm run build → папка _site).
+   1) Українські HTML-сторінки — оригінал. Російська й англійська версії (/ru/, /en/) створюються з них
+      за словниками i18n/ru.json та i18n/en.json.
+   2) У кожну сторінку вписуються дані з content/site.json: шапка й підвал, контакти, лікарі, послуги й ціни,
+      змінені в адмінці тексти, SEO-заголовки.
+   3) Генеруються SEO-теги (canonical, hreflang, Open Graph, schema.org), sitemap.xml, robots.txt і пошуковий індекс.
+   Адреса сайту береться з SITE_URL (GitHub Action передає її сам). */
+import { parseHTML } from "linkedom";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import fs from "node:fs";
+import path from "node:path";
+
+const require = createRequire(import.meta.url);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = path.join(ROOT, "_site");
+const Core = require(path.join(ROOT, "assets/js/cms-core.js"));
+const SITE_URL = String(process.env.SITE_URL || "https://example.com").replace(/\/+$/, "");
+const STRICT = process.argv.includes("--strict");
+
+const SKIP = new Set(["_site", "node_modules", ".git", ".github", "tools", "i18n", "package.json", "package-lock.json", ".gitignore", ".nojekyll"]);
+const NOINDEX = new Set(["404.html", "admin.html"]);
+const ONLY_UK = new Set(["404.html", "admin.html"]);
+const PAGE_PARENT = { "service-konsultaciyi.html": "services.html", "service-nevrologiya.html": "services.html", "service-neyrokhirurhiya.html": "services.html", "service-diahnostyka.html": "services.html", "service-laboratoriya.html": "services.html" };
+
+function readJSON(f, fallback) { if (!fs.existsSync(f)) return fallback; try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { throw new Error(path.relative(ROOT, f) + " пошкоджено: " + e.message); } }
+const content = Core.normalize(readJSON(path.join(ROOT, "content/site.json"), null));
+const DICT = { ru: readJSON(path.join(ROOT, "i18n/ru.json"), {}), en: readJSON(path.join(ROOT, "i18n/en.json"), {}) };
+const missing = { ru: new Set(), en: new Set() };
+const pageUrl = (lang, page) => SITE_URL + "/" + (lang === "uk" ? "" : lang + "/") + (page === "index.html" ? "" : page);
+
+function copyTree(src, dst) {
+  fs.mkdirSync(dst, { recursive: true });
+  for (const ent of fs.readdirSync(src, { withFileTypes: true })) {
+    if (src === ROOT && (SKIP.has(ent.name) || /\.md$/i.test(ent.name))) continue;
+    if (ent.name.startsWith(".")) continue;
+    const a = path.join(src, ent.name), b = path.join(dst, ent.name);
+    if (ent.isDirectory()) copyTree(a, b);
+    else if (ent.isFile() && !(src === ROOT && /\.html$/i.test(ent.name))) fs.copyFileSync(a, b);
+  }
+}
+
+/* ---------- Переклад сторінки за словником ---------- */
+const HAS_CYR = /[А-Яа-яІіЇїЄєҐґ]/;
+function translateDoc(document, lang) {
+  const dict = DICT[lang];
+  const tx = s => { const k = Core.norm(s); if (!k || !HAS_CYR.test(k)) return null; if (Object.prototype.hasOwnProperty.call(dict, k)) return dict[k]; missing[lang].add(k); return null; };
+  const walk = node => {
+    node.childNodes.forEach(n => {
+      if (n.nodeType === 3) { const v = tx(n.nodeValue); if (v != null) { const m = /^(\s*)[\s\S]*?(\s*)$/.exec(n.nodeValue); n.nodeValue = m[1] + v + m[2]; } }
+      else if (n.nodeType === 1 && !/^(SCRIPT|STYLE|svg)$/i.test(n.tagName) && !n.hasAttribute("data-render")) walk(n);
+    });
+  };
+  walk(document.body);
+  document.querySelectorAll("[aria-label],[title],[alt],[placeholder]").forEach(e => ["aria-label", "title", "alt", "placeholder"].forEach(a => { if (e.hasAttribute(a)) { const v = tx(e.getAttribute(a)); if (v != null) e.setAttribute(a, v); } }));
+  const title = document.querySelector("title"); if (title) { const v = tx(title.textContent); if (v != null) title.textContent = v; }
+  const desc = document.querySelector('meta[name="description"]'); if (desc) { const v = tx(desc.getAttribute("content")); if (v != null) desc.setAttribute("content", v); }
+  // шляхи до файлів — на рівень вище
+  document.querySelectorAll("[src],[href]").forEach(e => ["src", "href"].forEach(a => { const v = e.getAttribute(a); if (v && /^assets\//.test(v)) e.setAttribute(a, "../" + v); }));
+}
+
+/* ---------- SEO в <head> ---------- */
+const realPhone = p => { const d = String(p || "").replace(/[^\d+]/g, ""); return /[1-9]/.test(d.replace(/^\+?380/, "")) ? d : ""; };
+const real = s => (s && !/^\[/.test(String(s).trim()) ? String(s) : "");
+function seoHead(document, lang, page, data, h1) {
+  const head = document.head;
+  const key = Core.pageKey(lang, page), over = content.seo[key] || {};
+  const titleEl = document.querySelector("title"), descEl = document.querySelector('meta[name="description"]');
+  if (over.title && titleEl) titleEl.textContent = over.title;
+  if (over.description && descEl) descEl.setAttribute("content", over.description);
+  const title = titleEl ? titleEl.textContent : "Sava Medical", desc = descEl ? descEl.getAttribute("content") : "";
+  const add = (tag, attrs) => { const e = document.createElement(tag); Object.keys(attrs).forEach(k => e.setAttribute(k, attrs[k])); head.appendChild(e); return e; };
+  if (NOINDEX.has(page)) { add("meta", { name: "robots", content: "noindex, follow" }); return; }
+  // Швидші переходи між сторінками (Chrome/Edge): сторінку підвантажує заздалегідь, коли курсор наводиться на посилання
+  const sr = document.createElement("script"); sr.setAttribute("type", "speculationrules");
+  sr.textContent = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: "/*" }, { not: { href_matches: "*admin.html*" } }, { not: { href_matches: "*edit=1*" } }] }, eagerness: "moderate" }] });
+  head.appendChild(sr);
+  const url = pageUrl(lang, page), img = SITE_URL + "/assets/img/og.jpg";
+  add("link", { rel: "canonical", href: url });
+  Core.LANGS.forEach(l => add("link", { rel: "alternate", hreflang: l, href: pageUrl(l, page) }));
+  add("link", { rel: "alternate", hreflang: "x-default", href: pageUrl("uk", page) });
+  const og = { "og:type": "website", "og:site_name": "Sava Medical", "og:title": title, "og:description": desc, "og:url": url, "og:image": img, "og:image:width": "1200", "og:image:height": "630", "og:image:alt": "Sava Medical", "og:locale": Core.LOCALE[lang] };
+  Object.keys(og).forEach(k => add("meta", { property: k, content: og[k] }));
+  Core.LANGS.filter(l => l !== lang).forEach(l => add("meta", { property: "og:locale:alternate", content: Core.LOCALE[l] }));
+  add("meta", { name: "twitter:card", content: "summary_large_image" });
+
+  const C = data.clinic, phone = realPhone(C.phone);
+  const clinic = { "@type": "MedicalClinic", "@id": SITE_URL + "/#clinic", name: "Sava Medical", url: pageUrl(lang, "index.html"), logo: SITE_URL + "/assets/img/logo-512.png", image: img, description: C.tagline };
+  if (phone) clinic.telephone = phone;
+  if (real(C.email) && !/example\.com$/.test(C.email)) clinic.email = C.email;
+  if (real(C.address)) clinic.address = { "@type": "PostalAddress", streetAddress: C.address, addressCountry: "UA" };
+  const same = [C.instagram, C.telegram, C.facebook].map(Core.safeLink).filter(u => u && !/\[|%5B/i.test(u)); if (same.length) clinic.sameAs = same;
+  if (Core.safeLink(C.maps)) clinic.hasMap = C.maps;
+  clinic.medicalSpecialty = ["Neurologic", "PrimaryCare"];
+  const priced = data.services.filter(s => s.price != null);
+  if (page === "prices.html" && priced.length) clinic.hasOfferCatalog = { "@type": "OfferCatalog", name: title, itemListElement: priced.map(s => ({ "@type": "Offer", price: s.price, priceCurrency: "UAH", itemOffered: { "@type": "MedicalProcedure", name: Core.tr(s, "name", lang) } })) };
+  const graph = [clinic, { "@type": "WebPage", "@id": url + "#page", url, name: title, description: desc, inLanguage: lang, isPartOf: { "@type": "WebSite", "@id": SITE_URL + "/#site", url: SITE_URL + "/", name: "Sava Medical" }, about: { "@id": SITE_URL + "/#clinic" } }];
+  if (page !== "index.html") {
+    const items = [{ name: Core.t(lang, "home"), item: pageUrl(lang, "index.html") }];
+    if (PAGE_PARENT[page]) items.push({ name: Core.t(lang, "services"), item: pageUrl(lang, PAGE_PARENT[page]) });
+    items.push({ name: h1 || title, item: url });
+    graph.push({ "@type": "BreadcrumbList", itemListElement: items.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, item: x.item })) });
+  }
+  if (page === "doctors.html") {
+    const docs = data.doctors.filter(d => real(Core.tr(d, "name", lang)));
+    docs.forEach(d => graph.push({ "@type": "Physician", name: Core.tr(d, "name", lang), jobTitle: Core.tr(d, "role", lang) || undefined, worksFor: { "@id": SITE_URL + "/#clinic" }, image: d.photo ? SITE_URL + "/" + d.photo : undefined, url: url + "#" + d.id }));
+  }
+  const ld = document.createElement("script"); ld.setAttribute("type", "application/ld+json");
+  ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
+  head.appendChild(ld);
+}
+
+/* ---------- Пошуковий індекс ---------- */
+const txtOf = node => { const out = []; const w = n => n.childNodes.forEach(c => { if (c.nodeType === 3) out.push(c.nodeValue); else if (c.nodeType === 1 && !/^(SCRIPT|STYLE|svg)$/i.test(c.tagName)) w(c); }); w(node); return Core.norm(out.join(" ")); };
+const clip = (s, n) => { s = Core.norm(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s; };
+function indexPage(document, lang, page, idx) {
+  const main = document.getElementById("main"); if (!main || NOINDEX.has(page)) return;
+  const h1 = main.querySelector("h1"), title = h1 ? Core.norm(h1.textContent) : page;
+  const desc = document.querySelector('meta[name="description"]');
+  idx.push({ k: "page", t: title, x: clip(desc ? desc.getAttribute("content") : "", 200), u: page });
+  let n = 0;
+  main.querySelectorAll("h2, h3").forEach(h => {
+    if (h.closest("[data-render]") || h.closest(".banner")) return;
+    if (!h.id) h.id = "r" + (++n);
+    let txt = "", s = h.nextElementSibling;
+    while (s && !/^H[1-3]$/.test(s.tagName) && txt.length < 400) { if (!s.hasAttribute("data-render")) txt += " " + txtOf(s); s = s.nextElementSibling; }
+    if (!txt.trim() && h.parentElement) txt = Array.from(h.parentElement.children).filter(x => x !== h).map(txtOf).join(" ");
+    idx.push({ k: "section", t: Core.norm(h.textContent), p: title, x: clip(txt, 200), u: page + "#" + h.id });
+  });
+}
+function indexData(lang, data, idx) {
+  const catPage = {}; data.categories.forEach(c => { catPage[c.id] = c.page || "prices.html"; });
+  data.services.forEach(s => idx.push({ k: "service", t: Core.tr(s, "name", lang), x: clip([Core.tr(s, "note", lang), Core.money(s.price, lang)].filter(Boolean).join(" · "), 200), u: catPage[s.cat] + "#" + s.id }));
+  data.doctors.forEach(d => idx.push({ k: "doctor", t: Core.tr(d, "name", lang), x: clip([Core.tr(d, "role", lang), Core.tr(d, "bio", lang)].filter(Boolean).join(" · "), 200), u: "doctors.html#" + d.id }));
+}
+
+/* ---------- Сторінка ---------- */
+const jsonForScript = o => JSON.stringify(o).replace(/</g, "\\u003c").replace(/[\u2028\u2029]/g, c => "\\u" + c.charCodeAt(0).toString(16));
+function buildPage(page, lang, idx) {
+  const { document } = parseHTML(fs.readFileSync(path.join(ROOT, page), "utf8"));
+  const root = lang === "uk" ? "" : "../";
+  if (lang !== "uk") translateDoc(document, lang);
+  document.documentElement.setAttribute("lang", lang);
+  if (root) document.documentElement.setAttribute("data-root", root); else document.documentElement.removeAttribute("data-root");
+  const ctx = { lang, page, root };
+  const data = Core.renderPage(document, ctx, content);
+  const main = document.getElementById("main");
+  const key = Core.pageKey(lang, page);
+  if (main) { Core.scan(main); Core.applyTexts(main, content.texts[key] || []); }
+  const h1 = main && main.querySelector("h1");
+  seoHead(document, lang, page, data, h1 ? Core.norm(h1.textContent) : "");
+  if (page === "404.html" && process.env.BASE_PATH !== undefined) {
+    const base = document.createElement("base"); base.setAttribute("href", process.env.BASE_PATH.replace(/\/+$/, "") + "/");
+    document.head.insertBefore(base, document.head.firstChild);
+  }
+  indexPage(document, lang, page, idx);
+  const core = document.querySelector('script[src$="assets/js/cms-core.js"]');
+  if (core) {
+    const s = document.createElement("script"); s.setAttribute("id", "cms-data"); s.setAttribute("type", "application/json");
+    s.textContent = jsonForScript({ lang, page, rev: content.rev, texts: content.texts[key] || [] });
+    core.parentNode.insertBefore(s, core);
+  }
+  let out = document.toString();
+  if (!/^<!doctype/i.test(out)) out = "<!doctype html>\n" + out;
+  const dir = path.join(OUT, lang === "uk" ? "" : lang);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, page), out);
+  return data;
+}
+
+/* ---------- Запуск ---------- */
+fs.rmSync(OUT, { recursive: true, force: true });
+copyTree(ROOT, OUT);
+const pages = fs.readdirSync(ROOT).filter(n => /\.html$/i.test(n)).sort();
+let count = 0;
+for (const lang of Core.LANGS) {
+  const idx = []; let data = null;
+  for (const page of pages) { if (lang !== "uk" && ONLY_UK.has(page)) continue; data = buildPage(page, lang, idx) || data; count++; }
+  indexData(lang, data, idx);
+  fs.writeFileSync(path.join(OUT, lang === "uk" ? "" : lang, "search.json"), JSON.stringify(idx));
+}
+// sitemap.xml і robots.txt
+const today = (content.updated || new Date().toISOString()).slice(0, 10);
+const smPages = pages.filter(p => !NOINDEX.has(p));
+const sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'];
+for (const p of smPages) for (const l of Core.LANGS) {
+  sm.push("  <url><loc>" + pageUrl(l, p) + "</loc><lastmod>" + today + "</lastmod></url>");   // hreflang — у HTML кожної сторінки
+}
+sm.push("</urlset>");
+fs.writeFileSync(path.join(OUT, "sitemap.xml"), sm.join("\n") + "\n");
+fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nAllow: /\nDisallow: /admin.html\n\nSitemap: " + SITE_URL + "/sitemap.xml\n");
+fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
+
+const miss = ["ru", "en"].map(l => [l, [...missing[l]]]).filter(x => x[1].length);
+miss.forEach(([l, list]) => { console.warn(`Немає перекладу (${l}): ${list.length}`); list.slice(0, 40).forEach(s => console.warn("  · " + s)); });
+console.log(`Готово: ${count} сторінок (${Core.LANGS.join(", ")}), лікарів: ${content.doctors.length}, послуг: ${content.services.length}, змінених текстів: ${Object.values(content.texts).reduce((a, b) => a + b.length, 0)}, версія контенту: ${content.rev}. Адреса: ${SITE_URL}`);
+if (process.env.DUMP_MISSING) fs.writeFileSync(process.env.DUMP_MISSING, JSON.stringify([...missing.ru], null, 1));
+if (STRICT && miss.length) process.exit(1);
