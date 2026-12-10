@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "rev": 1,
-  "updated": "2026-12-10T23:07:55.370Z",
+  "rev": 2,
+  "updated": "2026-12-10T23:14:30.351Z",
   "values": {
     "clinic.address": "Кучеренка 2а/14",
     "clinic.maps": "https://maps.app.goo.gl/UYoKT6NMxWg9zPhX9",
@@ -287,12 +287,12 @@
   "doctors": [
     {
       "id": "d-1",
-      "name": "[ПРІЗВИЩЕ ІМ'Я ПО БАТЬКОВІ]",
-      "role": "Лікар-терапевт",
-      "exp": null,
+      "name": "Савченко Олександр",
+      "role": "Нейрохірург-травматолог",
+      "exp": 40,
       "bio": "[КОРОТКА БІОГРАФІЯ]",
       "edu": "Освіта: [ЗАКЛАД, РІК]\nПідвищення кваліфікації: [КУРСИ]\nНапрями роботи: [ПЕРЕЛІК]",
-      "photo": "",
+      "photo": "assets/img/doctors/d-1-mxi6c9ww.webp",
       "home": true,
       "i18n": {
         "ru": {
