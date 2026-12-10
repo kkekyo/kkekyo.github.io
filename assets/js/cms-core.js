@@ -9,7 +9,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  const LANGS = ["uk", "ru", "en"];
+  const LANGS = ["uk", "en"];   // мови сайту (російську версію прибрано за рішенням клініки)
   const LANG_NAMES = { uk: "Українська", ru: "Русский", en: "English" };
   const LANG_SHORT = { uk: "УКР", ru: "РУС", en: "ENG" };
   const LOCALE = { uk: "uk_UA", ru: "ru_UA", en: "en_US" };

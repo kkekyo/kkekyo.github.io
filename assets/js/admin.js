@@ -103,13 +103,13 @@
   const head = (title, text, extra) => { const d = el("div", "a-head"); const t = el("div"); t.append(el("h3", null, title)); if (text) t.append(el("p", "adm-hint", text)); d.append(t); if (extra) d.append(extra); return d; };
   const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return false; const x = arr[i]; arr[i] = arr[j]; arr[j] = x; return true; };
   const trBox = (item, keys, labels, o) => {
-    const box = el("details", "a-tr"); box.append(el("summary", null, "Переклади (російська, англійська)"));
-    ["ru", "en"].forEach(l => {
+    const box = el("details", "a-tr"); box.append(el("summary", null, "Переклад англійською"));
+    C.LANGS.filter(l => l !== "uk").forEach(l => {
       const g = el("div", "a-tr-l"); g.append(el("b", null, LNAME[l]));
       keys.forEach((k, i) => { g.append(fld(labels[i], inp(item.i18n && item.i18n[l] && item.i18n[l][k] || "", v => { item.i18n = item.i18n || {}; item.i18n[l] = item.i18n[l] || {}; if (v.trim()) item.i18n[l][k] = v; else { delete item.i18n[l][k]; if (!Object.keys(item.i18n[l]).length) delete item.i18n[l]; } touch(); }, Object.assign({ max: 2000 }, (o && o[k]) || {})))); });
       box.append(g);
     });
-    box.append(el("small", "adm-hint", "Порожньо — на російській і англійській версіях буде показано український текст."));
+    box.append(el("small", "adm-hint", "Порожньо — на англійській версії буде показано український текст."));
     return box;
   };
 
@@ -244,8 +244,8 @@
       i.addEventListener("blur", () => { const r = C.validateField(f, i.value); err.textContent = r.error || ""; i.setAttribute("aria-invalid", String(!!r.error)); });
       const box = fld(f.label, i, f.type === "hours" ? "Кожен рядок: День | години" : f.key === "clinic.maps" ? "Google Maps → Поділитися → Копіювати посилання" : null); box.append(err);
       if (f.tr) {
-        const t = el("details", "a-tr"); t.append(el("summary", null, "Переклади"));
-        ["ru", "en"].forEach(l => { const k = f.key + "@" + l; t.append(fld(LNAME[l], inp(W.values[k] || "", v => setVal(k, f, v, true), { multi, rows: f.type === "hours" ? 4 : 2, max: f.max, ph: C.fieldDef(f, l) }))); });
+        const t = el("details", "a-tr"); t.append(el("summary", null, "Переклад англійською"));
+        C.LANGS.filter(l => l !== "uk").forEach(l => { const k = f.key + "@" + l; t.append(fld(LNAME[l], inp(W.values[k] || "", v => setVal(k, f, v, true), { multi, rows: f.type === "hours" ? 4 : 2, max: f.max, ph: C.fieldDef(f, l) }))); });
         box.append(t);
       }
       form.append(box);

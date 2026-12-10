@@ -24,7 +24,7 @@
   const bHelp = el("button", "ed-btn", "?"); bHelp.type = "button"; bHelp.setAttribute("aria-label", "Підказка"); bHelp.setAttribute("aria-expanded", "false");
   bar.append(brand, lsel, sel, count, bSeo, bUndo, bSave, bHelp);
   const help = el("div", "ed-help");
-  help.innerHTML = "<b>Як змінити текст:</b> натисніть на текст, обведений пунктиром, і виправте його. Enter — завершити, Esc — повернути як було. Потім натисніть «Зберегти»: зміни з'являться на сайті приблизно за 1–2 хвилини. Лікарі, ціни й контакти змінюються в адмінці — на таких блоках є кнопка. Кожна мова редагується окремо (список «УКР/РУС/ENG»).";
+  help.innerHTML = "<b>Як змінити текст:</b> натисніть на текст, обведений пунктиром, і виправте його. Enter — завершити, Esc — повернути як було. Потім натисніть «Зберегти»: зміни з'являться на сайті приблизно за 1–2 хвилини. Лікарі, ціни й контакти змінюються в адмінці — на таких блоках є кнопка. Кожна мова редагується окремо (список «УКР/ENG»).";
   help.hidden = true; help.title = "Натисніть, щоб сховати";
   const toast = el("div", "ed-toast"); toast.setAttribute("role", "status"); toast.setAttribute("aria-live", "polite");
   document.body.prepend(bar, help); document.body.append(toast);
