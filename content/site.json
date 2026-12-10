@@ -1,0 +1,385 @@
+{
+  "version": 2,
+  "rev": 1,
+  "updated": "2026-12-10T23:07:55.370Z",
+  "values": {
+    "clinic.address": "Кучеренка 2а/14",
+    "clinic.maps": "https://maps.app.goo.gl/UYoKT6NMxWg9zPhX9",
+    "clinic.phone": "+380 669 679 090",
+    "clinic.address@ru": "Кучеренка 2а/14",
+    "clinic.address@en": "Kucherenka 2a/14"
+  },
+  "texts": {},
+  "seo": {},
+  "categories": [
+    {
+      "id": "konsultaciyi",
+      "page": "service-konsultaciyi.html",
+      "name": "Консультації",
+      "i18n": {
+        "ru": {
+          "name": "Консультации"
+        },
+        "en": {
+          "name": "Consultations"
+        }
+      }
+    },
+    {
+      "id": "nevrologiya",
+      "page": "service-nevrologiya.html",
+      "name": "Неврологія",
+      "i18n": {
+        "ru": {
+          "name": "Неврология"
+        },
+        "en": {
+          "name": "Neurology"
+        }
+      }
+    },
+    {
+      "id": "neyrokhirurhiya",
+      "page": "service-neyrokhirurhiya.html",
+      "name": "Нейрохірургія",
+      "i18n": {
+        "ru": {
+          "name": "Нейрохирургия"
+        },
+        "en": {
+          "name": "Neurosurgery"
+        }
+      }
+    },
+    {
+      "id": "diahnostyka",
+      "page": "service-diahnostyka.html",
+      "name": "Діагностика",
+      "i18n": {
+        "ru": {
+          "name": "Диагностика"
+        },
+        "en": {
+          "name": "Diagnostics"
+        }
+      }
+    },
+    {
+      "id": "laboratoriya",
+      "page": "service-laboratoriya.html",
+      "name": "Лабораторія",
+      "i18n": {
+        "ru": {
+          "name": "Лаборатория"
+        },
+        "en": {
+          "name": "Laboratory"
+        }
+      }
+    }
+  ],
+  "services": [
+    {
+      "id": "s-perv",
+      "cat": "konsultaciyi",
+      "name": "Первинна консультація лікаря",
+      "note": "Огляд, розмова, план обстеження",
+      "price": null,
+      "i18n": {
+        "ru": {
+          "name": "Первичная консультация врача",
+          "note": "Осмотр, беседа, план обследования"
+        },
+        "en": {
+          "name": "Initial consultation",
+          "note": "Examination, conversation, examination plan"
+        }
+      }
+    },
+    {
+      "id": "s-povt",
+      "cat": "konsultaciyi",
+      "name": "Повторна консультація",
+      "note": "Оцінка результатів і корекція лікування",
+      "price": null,
+      "i18n": {
+        "ru": {
+          "name": "Повторная консультация",
+          "note": "Оценка результатов и коррекция лечения"
+        },
+        "en": {
+          "name": "Follow-up consultation",
+          "note": "Review of results and treatment adjustment"
+        }
+      }
+    },
+    {
+      "id": "s-vuzk",
+      "cat": "konsultaciyi",
+      "name": "Консультація вузького спеціаліста",
+      "note": "За направленням або за бажанням",
+      "price": null,
+      "i18n": {
+        "ru": {
+          "name": "Консультация узкого специалиста",
+          "note": "По направлению или по желанию"
+        },
+        "en": {
+          "name": "Specialist consultation",
+          "note": "With a referral or at your request"
+        }
+      }
+    },
+    {
+      "id": "s-nevr",
+      "cat": "nevrologiya",
+      "name": "Консультація невролога",
+      "note": "Огляд, розмова, план обстеження",
+      "price": null,
+      "i18n": {
+        "ru": {
+          "name": "Консультация невролога",
+          "note": "Осмотр, беседа, план обследования"
+        },
+        "en": {
+          "name": "Neurologist consultation",
+          "note": "Examination, conversation, examination plan"
+        }
+      }
+    },
+    {
+      "id": "s-nkh",
+      "cat": "neyrokhirurhiya",
+      "name": "Консультація нейрохірурга",
+      "note": "Огляд, розмова, визначення тактики лікування",
+      "price": null,
+      "i18n": {
+        "ru": {
+          "name": "Консультация нейрохирурга",
+          "note": "Осмотр, беседа, определение тактики лечения"
+        },
+        "en": {
+          "name": "Neurosurgeon consultation",
+          "note": "Examination, conversation, choice of treatment approach"
+        }
+      }
+    },
+    {
+      "id": "s-uzd",
+      "cat": "diahnostyka",
+      "name": "УЗД-діагностика",
+      "note": "Назва органа або зони",
+      "price": null,
+      "i18n": {
+        "ru": {
+          "name": "УЗИ-диагностика",
+          "note": "Название органа или зоны"
+        },
+        "en": {
+          "name": "Ultrasound examination",
+          "note": "Organ or area"
+        }
+      }
+    },
+    {
+      "id": "s-ekg",
+      "cat": "diahnostyka",
+      "name": "ЕКГ з розшифруванням",
+      "note": "Тривалість близько 20 хвилин",
+      "price": null,
+      "i18n": {
+        "ru": {
+          "name": "ЭКГ с расшифровкой",
+          "note": "Длительность около 20 минут"
+        },
+        "en": {
+          "name": "ECG with interpretation",
+          "note": "Takes about 20 minutes"
+        }
+      }
+    },
+    {
+      "id": "s-kompl",
+      "cat": "diahnostyka",
+      "name": "Комплексне обстеження",
+      "note": "Перелік обстежень у пакеті",
+      "price": null,
+      "i18n": {
+        "ru": {
+          "name": "Комплексное обследование",
+          "note": "Перечень обследований в пакете"
+        },
+        "en": {
+          "name": "Comprehensive check-up",
+          "note": "List of tests in the package"
+        }
+      }
+    },
+    {
+      "id": "s-zak",
+      "cat": "laboratoriya",
+      "name": "Загальний аналіз крові",
+      "note": "Строк виконання: до 000 годин",
+      "price": null,
+      "i18n": {
+        "ru": {
+          "name": "Общий анализ крови",
+          "note": "Срок выполнения: до 000 часов"
+        },
+        "en": {
+          "name": "Complete blood count",
+          "note": "Turnaround: up to 000 hours"
+        }
+      }
+    },
+    {
+      "id": "s-bioh",
+      "cat": "laboratoriya",
+      "name": "Біохімічний аналіз крові",
+      "note": "Строк виконання: до 000 годин",
+      "price": null,
+      "i18n": {
+        "ru": {
+          "name": "Биохимический анализ крови",
+          "note": "Срок выполнения: до 000 часов"
+        },
+        "en": {
+          "name": "Blood chemistry panel",
+          "note": "Turnaround: up to 000 hours"
+        }
+      }
+    },
+    {
+      "id": "s-horm",
+      "cat": "laboratoriya",
+      "name": "Гормональні та інфекційні дослідження",
+      "note": "Комплексна діагностика за потребою",
+      "price": null,
+      "i18n": {
+        "ru": {
+          "name": "Гормональные и инфекционные исследования",
+          "note": "Комплексная диагностика по необходимости"
+        },
+        "en": {
+          "name": "Hormone and infection tests",
+          "note": "Comprehensive testing as needed"
+        }
+      }
+    },
+    {
+      "id": "s-zabir",
+      "cat": "laboratoriya",
+      "name": "Забір матеріалу",
+      "note": "Окрема послуга",
+      "price": null,
+      "i18n": {
+        "ru": {
+          "name": "Забор материала",
+          "note": "Отдельная услуга"
+        },
+        "en": {
+          "name": "Sample collection",
+          "note": "Separate service"
+        }
+      }
+    }
+  ],
+  "doctors": [
+    {
+      "id": "d-1",
+      "name": "[ПРІЗВИЩЕ ІМ'Я ПО БАТЬКОВІ]",
+      "role": "Лікар-терапевт",
+      "exp": null,
+      "bio": "[КОРОТКА БІОГРАФІЯ]",
+      "edu": "Освіта: [ЗАКЛАД, РІК]\nПідвищення кваліфікації: [КУРСИ]\nНапрями роботи: [ПЕРЕЛІК]",
+      "photo": "",
+      "home": true,
+      "i18n": {
+        "ru": {
+          "name": "[ФАМИЛИЯ ИМЯ ОТЧЕСТВО]",
+          "role": "Врач-терапевт",
+          "bio": "[КРАТКАЯ БИОГРАФИЯ]",
+          "edu": "Образование: [УЧРЕЖДЕНИЕ, ГОД]\nПовышение квалификации: [КУРСЫ]\nНаправления работы: [ПЕРЕЧЕНЬ]"
+        },
+        "en": {
+          "name": "[FULL NAME]",
+          "role": "General practitioner",
+          "bio": "[SHORT BIO]",
+          "edu": "Education: [INSTITUTION, YEAR]\nProfessional development: [COURSES]\nAreas of practice: [LIST]"
+        }
+      }
+    },
+    {
+      "id": "d-2",
+      "name": "[ПРІЗВИЩЕ ІМ'Я ПО БАТЬКОВІ]",
+      "role": "Лікар-кардіолог",
+      "exp": null,
+      "bio": "[КОРОТКА БІОГРАФІЯ]",
+      "edu": "Освіта: [ЗАКЛАД, РІК]\nПідвищення кваліфікації: [КУРСИ]\nНапрями роботи: [ПЕРЕЛІК]",
+      "photo": "",
+      "home": true,
+      "i18n": {
+        "ru": {
+          "name": "[ФАМИЛИЯ ИМЯ ОТЧЕСТВО]",
+          "role": "Врач-кардиолог",
+          "bio": "[КРАТКАЯ БИОГРАФИЯ]",
+          "edu": "Образование: [УЧРЕЖДЕНИЕ, ГОД]\nПовышение квалификации: [КУРСЫ]\nНаправления работы: [ПЕРЕЧЕНЬ]"
+        },
+        "en": {
+          "name": "[FULL NAME]",
+          "role": "Cardiologist",
+          "bio": "[SHORT BIO]",
+          "edu": "Education: [INSTITUTION, YEAR]\nProfessional development: [COURSES]\nAreas of practice: [LIST]"
+        }
+      }
+    },
+    {
+      "id": "d-3",
+      "name": "[ПРІЗВИЩЕ ІМ'Я ПО БАТЬКОВІ]",
+      "role": "Лікар-невролог",
+      "exp": null,
+      "bio": "[КОРОТКА БІОГРАФІЯ]",
+      "edu": "Освіта: [ЗАКЛАД, РІК]\nПідвищення кваліфікації: [КУРСИ]\nНапрями роботи: [ПЕРЕЛІК]",
+      "photo": "",
+      "home": true,
+      "i18n": {
+        "ru": {
+          "name": "[ФАМИЛИЯ ИМЯ ОТЧЕСТВО]",
+          "role": "Врач-невролог",
+          "bio": "[КРАТКАЯ БИОГРАФИЯ]",
+          "edu": "Образование: [УЧРЕЖДЕНИЕ, ГОД]\nПовышение квалификации: [КУРСЫ]\nНаправления работы: [ПЕРЕЧЕНЬ]"
+        },
+        "en": {
+          "name": "[FULL NAME]",
+          "role": "Neurologist",
+          "bio": "[SHORT BIO]",
+          "edu": "Education: [INSTITUTION, YEAR]\nProfessional development: [COURSES]\nAreas of practice: [LIST]"
+        }
+      }
+    },
+    {
+      "id": "d-4",
+      "name": "[ПРІЗВИЩЕ ІМ'Я ПО БАТЬКОВІ]",
+      "role": "Лікар УЗД-діагностики",
+      "exp": null,
+      "bio": "[КОРОТКА БІОГРАФІЯ]",
+      "edu": "Освіта: [ЗАКЛАД, РІК]\nПідвищення кваліфікації: [КУРСИ]\nНапрями роботи: [ПЕРЕЛІК]",
+      "photo": "",
+      "home": false,
+      "i18n": {
+        "ru": {
+          "name": "[ФАМИЛИЯ ИМЯ ОТЧЕСТВО]",
+          "role": "Врач УЗИ-диагностики",
+          "bio": "[КРАТКАЯ БИОГРАФИЯ]",
+          "edu": "Образование: [УЧРЕЖДЕНИЕ, ГОД]\nПовышение квалификации: [КУРСЫ]\nНаправления работы: [ПЕРЕЧЕНЬ]"
+        },
+        "en": {
+          "name": "[FULL NAME]",
+          "role": "Ultrasound specialist",
+          "bio": "[SHORT BIO]",
+          "edu": "Education: [INSTITUTION, YEAR]\nProfessional development: [COURSES]\nAreas of practice: [LIST]"
+        }
+      }
+    }
+  ]
+}
