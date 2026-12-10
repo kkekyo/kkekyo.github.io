@@ -191,7 +191,7 @@ fs.writeFileSync(path.join(OUT, "sitemap.xml"), sm.join("\n") + "\n");
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nAllow: /\nDisallow: /admin.html\n\nSitemap: " + SITE_URL + "/sitemap.xml\n");
 fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
 
-const miss = ["ru", "en"].map(l => [l, [...missing[l]]]).filter(x => x[1].length);
+const miss = Core.LANGS.filter(l => l !== "uk").map(l => [l, [...missing[l]]]).filter(x => x[1].length);
 miss.forEach(([l, list]) => { console.warn(`Немає перекладу (${l}): ${list.length}`); list.slice(0, 40).forEach(s => console.warn("  · " + s)); });
 console.log(`Готово: ${count} сторінок (${Core.LANGS.join(", ")}), лікарів: ${content.doctors.length}, послуг: ${content.services.length}, змінених текстів: ${Object.values(content.texts).reduce((a, b) => a + b.length, 0)}, версія контенту: ${content.rev}. Адреса: ${SITE_URL}`);
 if (process.env.DUMP_MISSING) fs.writeFileSync(process.env.DUMP_MISSING, JSON.stringify([...missing.ru], null, 1));
