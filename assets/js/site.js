@@ -265,7 +265,10 @@ function initReveal() {
       const e = en.target; io.unobserve(e);
       e.style.setProperty("--i", String(Math.min(k++, 6)));
       e.classList.add("in");
-      e.addEventListener("transitionend", () => e.classList.add("rv-done"), { once: true });
+      // після появи прибираємо службові класи: інакше .rv.in{transform:none} перебиває натискання (:active) і наведення карток
+      let done = false; const fin = () => { if (done) return; done = true; e.classList.remove("rv", "in"); e.style.removeProperty("--i"); };
+      e.addEventListener("transitionend", ev => { if (ev.target === e && ev.propertyName === "transform") fin(); });
+      setTimeout(fin, 1200);
     });
   }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
   els.forEach(e => { if (e.getBoundingClientRect().top < vh * 0.92) return; e.classList.add("rv"); io.observe(e); });
@@ -296,6 +299,8 @@ function initShare() {
 document.addEventListener("DOMContentLoaded", () => {
   let ready = Promise.resolve();
   if (!BAKED) { rerender(SavaCore.emptyContent()); ready = fetchContent().then(c => { if (c) rerender(c); }); }
+  // iOS Safari вмикає :active (анімацію натискання) лише якщо на сторінці є обробник touchstart
+  document.addEventListener("touchstart", () => {}, { passive: true });
   initMenu(); initTotop(); initSearch(); initTarget();
   ready.then(() => { initFilters(); initShare(); initReveal(); });
   if (/[?&]edit=1(&|$)/.test(location.search)) ready.then(() => {
