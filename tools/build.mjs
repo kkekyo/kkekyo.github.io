@@ -18,7 +18,7 @@ const Core = require(path.join(ROOT, "assets/js/cms-core.js"));
 const SITE_URL = String(process.env.SITE_URL || "https://example.com").replace(/\/+$/, "");
 const STRICT = process.argv.includes("--strict");
 
-const SKIP = new Set(["_site", "node_modules", ".git", ".github", "tools", "i18n", "package.json", "package-lock.json", ".gitignore", ".nojekyll"]);
+const SKIP = new Set(["_site", "node_modules", ".git", ".github", "tools", "i18n", "templates", "package.json", "package-lock.json", ".gitignore", ".nojekyll"]);
 const NOINDEX = new Set(["404.html", "admin.html"]);
 const ONLY_UK = new Set(["404.html", "admin.html"]);
 const PAGE_PARENT = { "service-konsultaciyi.html": "services.html", "service-nevrologiya.html": "services.html", "service-neyrokhirurhiya.html": "services.html", "service-diahnostyka.html": "services.html", "service-laboratoriya.html": "services.html" };
@@ -62,24 +62,42 @@ function translateDoc(document, lang) {
 /* ---------- SEO в <head> ---------- */
 const realPhone = p => { const d = String(p || "").replace(/[^\d+]/g, ""); return /[1-9]/.test(d.replace(/^\+?380/, "")) ? d : ""; };
 const real = s => (s && !/^\[/.test(String(s).trim()) ? String(s) : "");
-function seoHead(document, lang, page, data, h1) {
+/* Заголовок і опис згенерованих сторінок (новина, лікар, послуга) */
+const isPh = v => /^\s*\[/.test(String(v || ""));
+function genMeta(gen, lang) {
+  const it = gen.item, en = lang === "en";
+  if (gen.kind === "news") {
+    const title = Core.tr(it, "title", lang);
+    return { title: clip(title, 70) + (en ? " | Sava Medical news" : " | Новини Sava Medical"), desc: clip(Core.tr(it, "excerpt", lang) || Core.plainText(Core.tr(it, "body", lang)), 160), image: it.cover, noindex: isPh(title) };
+  }
+  if (gen.kind === "doctor") {
+    const name = Core.tr(it, "name", lang), role = Core.tr(it, "role", lang), bio = Core.tr(it, "bio", lang);
+    const exp = it.since ? Core.t(lang, "since")(it.since) : it.exp != null ? Core.t(lang, "expLabel")(it.exp) : "";
+    return { title: name + (role ? " — " + role : "") + " | Sava Medical", desc: clip([role, exp].filter(Boolean).join(", ") + ". " + (isPh(bio) ? (en ? "Book an appointment at Sava Medical clinic." : "Запис на прийом у клініці Sava Medical.") : bio), 160), image: it.photo, noindex: isPh(name) };
+  }
+  const name = Core.tr(it, "name", lang), price = it.price != null ? (it.priceFrom ? (en ? "from " : "від ") : "") + Core.money(it.price, lang) : "";
+  return { title: name + (price ? (en ? " — price " : " — ціна ") + price : "") + " | Sava Medical", desc: clip([Core.tr(it, "note", lang), Core.plainText(Core.tr(it, "desc", lang)) || Core.plainText(Core.tr(it, "prep", lang))].filter(Boolean).join(". "), 160), image: it.img, noindex: isPh(name) };
+}
+function seoHead(document, lang, page, data, h1, gen) {
   const head = document.head;
   const key = Core.pageKey(lang, page), over = content.seo[key] || {};
+  const gm = gen ? genMeta(gen, lang) : null;
+  if (gm) { const te = document.querySelector("title"), de = document.querySelector('meta[name="description"]'); if (te) te.textContent = gm.title; if (de) de.setAttribute("content", gm.desc); }
   const titleEl = document.querySelector("title"), descEl = document.querySelector('meta[name="description"]');
   if (over.title && titleEl) titleEl.textContent = over.title;
   if (over.description && descEl) descEl.setAttribute("content", over.description);
   const title = titleEl ? titleEl.textContent : "Sava Medical", desc = descEl ? descEl.getAttribute("content") : "";
   const add = (tag, attrs) => { const e = document.createElement(tag); Object.keys(attrs).forEach(k => e.setAttribute(k, attrs[k])); head.appendChild(e); return e; };
-  if (NOINDEX.has(page)) { add("meta", { name: "robots", content: "noindex, follow" }); return; }
+  if (NOINDEX.has(page) || (gm && gm.noindex)) { add("meta", { name: "robots", content: "noindex, follow" }); if (NOINDEX.has(page)) return; }
   // Швидші переходи між сторінками (Chrome/Edge): сторінку підвантажує заздалегідь, коли курсор наводиться на посилання
   const sr = document.createElement("script"); sr.setAttribute("type", "speculationrules");
   sr.textContent = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: "/*" }, { not: { href_matches: "*admin.html*" } }, { not: { href_matches: "*edit=1*" } }] }, eagerness: "moderate" }] });
   head.appendChild(sr);
-  const url = pageUrl(lang, page), img = SITE_URL + "/assets/img/og.jpg";
+  const url = pageUrl(lang, page), img = SITE_URL + "/" + (gm && gm.image ? gm.image : "assets/img/og.jpg");
   add("link", { rel: "canonical", href: url });
   Core.LANGS.forEach(l => add("link", { rel: "alternate", hreflang: l, href: pageUrl(l, page) }));
   add("link", { rel: "alternate", hreflang: "x-default", href: pageUrl("uk", page) });
-  const og = { "og:type": "website", "og:site_name": "Sava Medical", "og:title": title, "og:description": desc, "og:url": url, "og:image": img, "og:image:width": "1200", "og:image:height": "630", "og:image:alt": "Sava Medical", "og:locale": Core.LOCALE[lang] };
+  const og = { "og:type": gen && gen.kind === "news" ? "article" : "website", "og:site_name": "Sava Medical", "og:title": title, "og:description": desc, "og:url": url, "og:image": img, "og:image:width": gm && gm.image ? (gen.kind === "news" ? "1600" : gen.kind === "doctor" ? "900" : "1200") : "1200", "og:image:height": gm && gm.image ? (gen.kind === "news" ? "1000" : gen.kind === "doctor" ? "720" : "750") : "630", "og:image:alt": gm ? clip(h1 || title, 100) : "Sava Medical", "og:locale": Core.LOCALE[lang] };
   Object.keys(og).forEach(k => add("meta", { property: k, content: og[k] }));
   Core.LANGS.filter(l => l !== lang).forEach(l => add("meta", { property: "og:locale:alternate", content: Core.LOCALE[l] }));
   add("meta", { name: "twitter:card", content: "summary_large_image" });
@@ -98,12 +116,33 @@ function seoHead(document, lang, page, data, h1) {
   if (page !== "index.html") {
     const items = [{ name: Core.t(lang, "home"), item: pageUrl(lang, "index.html") }];
     if (PAGE_PARENT[page]) items.push({ name: Core.t(lang, "services"), item: pageUrl(lang, PAGE_PARENT[page]) });
+    if (gen) {
+      items.push({ name: Core.t(lang, { news: "news", doctor: "doctors", service: "services" }[gen.kind]), item: pageUrl(lang, gen.parent) });
+      const c = gen.kind === "service" && data.categories.find(x => x.id === gen.item.cat);
+      if (c && c.page) items.push({ name: Core.tr(c, "name", lang), item: pageUrl(lang, c.page) });
+    }
     items.push({ name: h1 || title, item: url });
     graph.push({ "@type": "BreadcrumbList", itemListElement: items.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, item: x.item })) });
   }
+  if (gen && gen.kind === "news") {
+    const n = gen.item;
+    graph.push({ "@type": "NewsArticle", "@id": url + "#article", headline: clip(Core.tr(n, "title", lang), 110), description: desc, inLanguage: lang, mainEntityOfPage: url, image: n.cover ? [SITE_URL + "/" + n.cover] : [img],
+      datePublished: n.date || undefined, author: { "@id": SITE_URL + "/#clinic" }, publisher: { "@id": SITE_URL + "/#clinic" } });
+  }
+  if (gen && gen.kind === "doctor") {
+    const d = gen.item;
+    graph.push({ "@type": "Physician", "@id": url + "#physician", name: Core.tr(d, "name", lang), url, jobTitle: Core.tr(d, "role", lang) || undefined, description: isPh(Core.tr(d, "bio", lang)) ? undefined : Core.tr(d, "bio", lang) || undefined,
+      image: d.photo ? SITE_URL + "/" + d.photo : undefined, medicalSpecialty: Core.tr(d, "spec", lang) || undefined, worksFor: { "@id": SITE_URL + "/#clinic" }, telephone: phone || undefined });
+  }
+  if (gen && gen.kind === "service") {
+    const sv = gen.item, o = { "@type": "MedicalProcedure", "@id": url + "#service", name: Core.tr(sv, "name", lang), url, description: desc || undefined, image: sv.img ? SITE_URL + "/" + sv.img : undefined, provider: { "@id": SITE_URL + "/#clinic" } };
+    if (sv.price != null) o.offers = { "@type": "Offer", price: sv.price, priceCurrency: "UAH", url };
+    if (!Core.isEmptyRich(Core.tr(sv, "prep", lang))) o.preparation = clip(Core.plainText(Core.tr(sv, "prep", lang)), 500);
+    graph.push(o);
+  }
   if (page === "doctors.html") {
     const docs = data.doctors.filter(d => real(Core.tr(d, "name", lang)));
-    docs.forEach(d => graph.push({ "@type": "Physician", name: Core.tr(d, "name", lang), jobTitle: Core.tr(d, "role", lang) || undefined, worksFor: { "@id": SITE_URL + "/#clinic" }, image: d.photo ? SITE_URL + "/" + d.photo : undefined, url: url + "#" + d.id }));
+    docs.forEach(d => graph.push({ "@type": "Physician", name: Core.tr(d, "name", lang), jobTitle: Core.tr(d, "role", lang) || undefined, worksFor: { "@id": SITE_URL + "/#clinic" }, image: d.photo ? SITE_URL + "/" + d.photo : undefined, url: data.links.doctor[d.id] ? pageUrl(lang, data.links.doctor[d.id]) : url + "#" + d.id }));
   }
   const ld = document.createElement("script"); ld.setAttribute("type", "application/ld+json");
   ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
@@ -130,30 +169,31 @@ function indexPage(document, lang, page, idx) {
 }
 function indexData(lang, data, idx) {
   const catPage = {}; data.categories.forEach(c => { catPage[c.id] = c.page || "prices.html"; });
-  data.services.forEach(s => idx.push({ k: "service", t: Core.tr(s, "name", lang), x: clip([Core.tr(s, "note", lang), Core.money(s.price, lang)].filter(Boolean).join(" · "), 200), u: catPage[s.cat] + "#" + s.id }));
-  data.doctors.forEach(d => idx.push({ k: "doctor", t: Core.tr(d, "name", lang), x: clip([Core.tr(d, "role", lang), Core.tr(d, "bio", lang)].filter(Boolean).join(" · "), 200), u: "doctors.html#" + d.id }));
+  data.services.forEach(s => idx.push({ k: "service", t: Core.tr(s, "name", lang), x: clip([Core.tr(s, "note", lang), Core.money(s.price, lang)].filter(Boolean).join(" · "), 200), u: data.links.service[s.id] || catPage[s.cat] + "#" + s.id }));
+  data.doctors.forEach(d => idx.push({ k: "doctor", t: Core.tr(d, "name", lang), x: clip([Core.tr(d, "role", lang), Core.tr(d, "spec", lang), Core.tr(d, "bio", lang)].filter(Boolean).join(" · "), 200), u: data.links.doctor[d.id] || "doctors.html#" + d.id }));
+  Core.newsSorted(data.news).forEach(n => idx.push({ k: "news", t: Core.tr(n, "title", lang), x: clip([Core.fmtDate(n.date, lang), Core.tr(n, "excerpt", lang) || Core.plainText(Core.tr(n, "body", lang))].filter(Boolean).join(" · "), 200), u: data.links.news[n.id] }));
 }
 
 /* ---------- Сторінка ---------- */
 const jsonForScript = o => JSON.stringify(o).replace(/</g, "\\u003c").replace(/[\u2028\u2029]/g, c => "\\u" + c.charCodeAt(0).toString(16));
-function buildPage(page, lang, idx) {
-  const { document } = parseHTML(fs.readFileSync(path.join(ROOT, page), "utf8"));
+function buildPage(page, lang, idx, gen) {
+  const { document } = parseHTML(fs.readFileSync(gen ? path.join(ROOT, "templates", gen.kind + ".html") : path.join(ROOT, page), "utf8"));
   const root = lang === "uk" ? "" : "../";
   if (lang !== "uk") translateDoc(document, lang);
   document.documentElement.setAttribute("lang", lang);
   if (root) document.documentElement.setAttribute("data-root", root); else document.documentElement.removeAttribute("data-root");
-  const ctx = { lang, page, root };
+  const ctx = gen ? { lang, page, root, item: gen.item, kind: gen.kind, navPage: gen.parent } : { lang, page, root };
   const data = Core.renderPage(document, ctx, content);
   const main = document.getElementById("main");
   const key = Core.pageKey(lang, page);
   if (main) { Core.scan(main); Core.applyTexts(main, content.texts[key] || []); }
   const h1 = main && main.querySelector("h1");
-  seoHead(document, lang, page, data, h1 ? Core.norm(h1.textContent) : "");
+  seoHead(document, lang, page, data, h1 ? Core.norm(h1.textContent) : "", gen);
   if (page === "404.html" && process.env.BASE_PATH !== undefined) {
     const base = document.createElement("base"); base.setAttribute("href", process.env.BASE_PATH.replace(/\/+$/, "") + "/");
     document.head.insertBefore(base, document.head.firstChild);
   }
-  indexPage(document, lang, page, idx);
+  if (!gen) indexPage(document, lang, page, idx);
   const core = document.querySelector('script[src$="assets/js/cms-core.js"]');
   if (core) {
     const s = document.createElement("script"); s.setAttribute("id", "cms-data"); s.setAttribute("type", "application/json");
@@ -172,10 +212,13 @@ function buildPage(page, lang, idx) {
 fs.rmSync(OUT, { recursive: true, force: true });
 copyTree(ROOT, OUT);
 const pages = fs.readdirSync(ROOT).filter(n => /\.html$/i.test(n)).sort();
+const GEN = Core.genPages(content);
+const clash = GEN.find(g => pages.includes(g.file)); if (clash) throw new Error("Назва згенерованої сторінки збігається з наявною: " + clash.file);
 let count = 0;
 for (const lang of Core.LANGS) {
   const idx = []; let data = null;
   for (const page of pages) { if (lang !== "uk" && ONLY_UK.has(page)) continue; data = buildPage(page, lang, idx) || data; count++; }
+  for (const g of GEN) { buildPage(g.file, lang, null, g); count++; }
   indexData(lang, data, idx);
   fs.writeFileSync(path.join(OUT, lang === "uk" ? "" : lang, "search.json"), JSON.stringify(idx));
 }
@@ -186,6 +229,7 @@ const sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www
 for (const p of smPages) for (const l of Core.LANGS) {
   sm.push("  <url><loc>" + pageUrl(l, p) + "</loc><lastmod>" + today + "</lastmod></url>");   // hreflang — у HTML кожної сторінки
 }
+for (const g of GEN) { if (genMeta(g, "uk").noindex) continue; for (const l of Core.LANGS) sm.push("  <url><loc>" + pageUrl(l, g.file) + "</loc><lastmod>" + (g.kind === "news" && g.item.date ? g.item.date : today) + "</lastmod></url>"); }
 sm.push("</urlset>");
 fs.writeFileSync(path.join(OUT, "sitemap.xml"), sm.join("\n") + "\n");
 fs.writeFileSync(path.join(OUT, "robots.txt"), "User-agent: *\nAllow: /\nDisallow: /admin.html\n\nSitemap: " + SITE_URL + "/sitemap.xml\n");
@@ -193,6 +237,6 @@ fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
 
 const miss = Core.LANGS.filter(l => l !== "uk").map(l => [l, [...missing[l]]]).filter(x => x[1].length);
 miss.forEach(([l, list]) => { console.warn(`Немає перекладу (${l}): ${list.length}`); list.slice(0, 40).forEach(s => console.warn("  · " + s)); });
-console.log(`Готово: ${count} сторінок (${Core.LANGS.join(", ")}), лікарів: ${content.doctors.length}, послуг: ${content.services.length}, змінених текстів: ${Object.values(content.texts).reduce((a, b) => a + b.length, 0)}, версія контенту: ${content.rev}. Адреса: ${SITE_URL}`);
+console.log(`Готово: ${count} сторінок (${Core.LANGS.join(", ")}), лікарів: ${content.doctors.length}, послуг: ${content.services.length}, новин: ${Core.newsSorted(content.news).length}, сторінок новин/лікарів/послуг: ${GEN.length}, змінених текстів: ${Object.values(content.texts).reduce((a, b) => a + b.length, 0)}, версія контенту: ${content.rev}. Адреса: ${SITE_URL}`);
 if (process.env.DUMP_MISSING) fs.writeFileSync(process.env.DUMP_MISSING, JSON.stringify([...missing.ru], null, 1));
 if (STRICT && miss.length) process.exit(1);

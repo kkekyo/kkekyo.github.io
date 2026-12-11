@@ -173,7 +173,7 @@ function initSearch() {
 }
 
 /* Запасний індекс пошуку, якщо сайт опубліковано без збирання (немає search.json): читаємо сторінки прямо в браузері */
-const SEARCH_PAGES = ["index.html", "about.html", "services.html", "service-konsultaciyi.html", "service-nevrologiya.html", "service-neyrokhirurhiya.html", "service-diahnostyka.html", "service-laboratoriya.html", "prices.html", "doctors.html", "contacts.html", "privacy.html"];
+const SEARCH_PAGES = ["index.html", "about.html", "services.html", "service-konsultaciyi.html", "service-nevrologiya.html", "service-neyrokhirurhiya.html", "service-diahnostyka.html", "service-laboratoriya.html", "prices.html", "doctors.html", "news.html", "contacts.html", "privacy.html"];
 async function clientIndex() {
   const idx = [], n = SavaCore.norm;
   const content = CONTENT || SavaCore.normalize(await fetchContent());
@@ -205,11 +205,99 @@ function initTarget() {
   window.addEventListener("hashchange", hit); hit();
 }
 
+
+/* ===== ФІЛЬТРИ (лікарі, послуги, новини): чіпси + пошук + «Показати ще» ===== */
+const motionOK = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+function initFilters() {
+  document.querySelectorAll("[data-flt]").forEach(root => {
+    const list = root.querySelector("[data-flt-list]"); if (!list) return;
+    const items = Array.from(list.querySelectorAll("[data-flt-item]"));
+    const chips = Array.from(root.querySelectorAll(".chip[data-f]"));
+    const q = root.querySelector("[data-flt-q]"), count = root.querySelector("[data-flt-count]"), empty = root.querySelector("[data-flt-empty]");
+    const moreWrap = root.querySelector("[data-flt-morewrap]"), more = root.querySelector("[data-flt-more]");
+    const size = Number(root.getAttribute("data-size")) || 0, param = root.getAttribute("data-param");
+    const texts = items.map(it => fold(it.getAttribute("data-q") || it.textContent));
+    let cat = "*", limit = size, first = true;
+    const apply = (animate) => {
+      const words = fold(q ? q.value : "").split(" ").filter(Boolean);
+      const match = items.map((it, i) => (cat === "*" || it.getAttribute("data-cat") === cat) && words.every(w => texts[i].indexOf(w) >= 0));
+      const total = match.filter(Boolean).length;
+      const run = () => {
+        let shown = 0;
+        items.forEach((it, i) => { const on = match[i] && (!limit || shown < limit); if (on) shown++; it.hidden = !on; });
+        if (empty) empty.hidden = total > 0;
+        if (moreWrap) moreWrap.hidden = !limit || total <= limit;
+        if (count) { const filtered = cat !== "*" || words.length; count.hidden = !filtered || !total; count.textContent = T("found")(total); }
+      };
+      // плавна перебудова сітки (View Transitions API); без підтримки або зі «зменшеним рухом» — миттєво
+      if (animate && document.startViewTransition && motionOK()) {
+        items.forEach((it, i) => { it.style.viewTransitionName = it.hidden && !match[i] ? "" : "flt-" + i; });
+        document.startViewTransition(run).finished.finally(() => items.forEach(it => { it.style.viewTransitionName = ""; }));
+      } else run();
+      if (!first && param) { const u = new URL(location.href); if (cat === "*") u.searchParams.delete(param); else u.searchParams.set(param, cat); history.replaceState(null, "", u); }
+      first = false;
+    };
+    const pick = (c, animate) => { cat = chips.some(b => b.getAttribute("data-f") === c) ? c : "*"; chips.forEach(b => b.setAttribute("aria-pressed", String(b.getAttribute("data-f") === cat))); limit = size; apply(animate); };
+    chips.forEach(b => b.addEventListener("click", () => { pick(b.getAttribute("data-f"), true); }));
+    if (q) { let tm; q.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(() => { limit = size; apply(false); }, 120); }); }
+    if (more) more.addEventListener("click", () => {
+      const before = items.filter(it => !it.hidden).length;
+      limit += size; apply(false);
+      const next = items.filter(it => !it.hidden)[before]; if (next) { const a = next.querySelector("h3 a, a"); if (a) a.focus({ preventScroll: true }); next.scrollIntoView({ block: "nearest", behavior: motionOK() ? "smooth" : "auto" }); }
+    });
+    const reset = root.querySelector("[data-flt-reset]"); if (reset) reset.addEventListener("click", () => { if (q) q.value = ""; pick("*", true); });
+    // фільтр з адреси: doctors.html?spec=nevrolog, services.html?cat=laboratoriya
+    const fromUrl = param ? new URLSearchParams(location.search).get(param) : null;
+    pick(fromUrl || "*", false);
+  });
+}
+
+/* ===== ПОЯВА ПРИ ПРОКРУЧУВАННІ ===== */
+function initReveal() {
+  if (!("IntersectionObserver" in window) || !motionOK() || document.body.classList.contains("ed")) return;
+  const sel = ".ncard, .scard, .person, .topic, .feat, .svc-card, .pf-facts > div, .mini-doc, .art-cover, .svc-top, .rows, .group";
+  const els = Array.from(document.querySelectorAll("#main " + sel)).filter(e => !e.closest(".banner"));
+  const vh = innerHeight;
+  const io = new IntersectionObserver(entries => {
+    let k = 0;
+    entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      const e = en.target; io.unobserve(e);
+      e.style.setProperty("--i", String(Math.min(k++, 6)));
+      e.classList.add("in");
+      e.addEventListener("transitionend", () => e.classList.add("rv-done"), { once: true });
+    });
+  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+  els.forEach(e => { if (e.getBoundingClientRect().top < vh * 0.92) return; e.classList.add("rv"); io.observe(e); });
+}
+
+/* ===== ПОДІЛИТИСЯ НОВИНОЮ ===== */
+function initShare() {
+  document.querySelectorAll("[data-share]").forEach(box => {
+    const url = location.href.split("#")[0].split("?")[0], title = document.title;
+    box.querySelectorAll("[data-net]").forEach(b => {
+      const n = b.getAttribute("data-net");
+      if (n === "tg") b.href = "https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(title);
+      else if (n === "fb") b.href = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url);
+      else if (n === "copy") b.addEventListener("click", async () => {
+        try {
+          if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title, url }); return; }
+          await navigator.clipboard.writeText(url);
+          const s = b.querySelector("span"), old = s.textContent; s.textContent = b.getAttribute("data-done"); b.classList.add("done");
+          setTimeout(() => { s.textContent = old; b.classList.remove("done"); }, 2200);
+        } catch (e) { /* користувач скасував або буфер недоступний */ }
+      });
+    });
+    box.hidden = false;
+  });
+}
+
 /* ===== СТАРТ ===== */
 document.addEventListener("DOMContentLoaded", () => {
   let ready = Promise.resolve();
   if (!BAKED) { rerender(SavaCore.emptyContent()); ready = fetchContent().then(c => { if (c) rerender(c); }); }
   initMenu(); initTotop(); initSearch(); initTarget();
+  ready.then(() => { initFilters(); initShare(); initReveal(); });
   if (/[?&]edit=1(&|$)/.test(location.search)) ready.then(() => {
     const add = src => new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = ROOT + src; sc.onload = ok; sc.onerror = no; document.body.append(sc); });
     add("assets/js/gh-store.js").then(() => add("assets/js/editor.js")).catch(() => { location.href = ROOT + "admin.html"; });

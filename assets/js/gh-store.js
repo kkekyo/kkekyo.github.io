@@ -107,5 +107,23 @@ const SavaGH = (() => {
     const buf = new Uint8Array(await blob.arrayBuffer());
     return { base64: bytesToB64(buf), ext, url: URL.createObjectURL(blob), size: blob.size, w: cw, h: chh };
   }
-  return { getToken, setToken, setRepo, repo, load, save, waitPublished, check, photo };
+  /* Зображення для новин і послуг: WebP. crop — обрізати рівно до w×h (обкладинка); інакше — зменшити до max по довшій стороні */
+  async function image(file, o) {
+    o = o || {};
+    if (!file || !/^image\//.test(file.type)) throw fail("photo", "Оберіть файл зображення (JPG, PNG або WebP).");
+    if (file.size > 25 * 1024 * 1024) throw fail("photo", "Файл завеликий (понад 25 МБ).");
+    let bmp;
+    try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { throw fail("photo", "Не вдалося відкрити зображення. Спробуйте інший файл (JPG або PNG)."); }
+    let W, H, sx = 0, sy = 0, sw = bmp.width, sh = bmp.height;
+    if (o.crop) { W = o.w; H = o.h; const k = Math.max(W / bmp.width, H / bmp.height); sw = W / k; sh = H / k; sx = (bmp.width - sw) / 2; sy = (bmp.height - sh) / 2; }
+    else { const k = Math.min(1, (o.max || 1600) / Math.max(bmp.width, bmp.height)); W = Math.max(1, Math.round(bmp.width * k)); H = Math.max(1, Math.round(bmp.height * k)); }
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d"); x.fillStyle = "#FFFFFF"; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = "high";
+    x.drawImage(bmp, sx, sy, sw, sh, 0, 0, W, H); bmp.close && bmp.close();
+    const blob = await new Promise(r => c.toBlob(r, "image/webp", 0.82)) || await new Promise(r => c.toBlob(r, "image/jpeg", 0.86));
+    if (!blob) throw fail("photo", "Не вдалося обробити зображення.");
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    return { base64: bytesToB64(buf), ext: blob.type === "image/webp" ? "webp" : "jpg", url: URL.createObjectURL(blob), size: blob.size, w: W, h: H };
+  }
+  return { getToken, setToken, setRepo, repo, load, save, waitPublished, check, photo, image };
 })();
