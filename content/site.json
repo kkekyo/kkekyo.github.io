@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "rev": 7,
-  "updated": "2026-12-11T16:43:56.654Z",
+  "rev": 8,
+  "updated": "2026-12-11T16:44:04.271Z",
   "values": {
     "clinic.address": "Кучеренка 2а/14",
     "clinic.maps": "https://maps.app.goo.gl/UYoKT6NMxWg9zPhX9",
@@ -406,7 +406,9 @@
       "photo": "assets/img/doctors/d-1-mxi6c9ww.webp",
       "home": true,
       "services": [
-        "s-7qvdmhjm4"
+        "s-7qvdmhjm4",
+        "s-perv",
+        "s-povt"
       ],
       "i18n": {
         "ru": {
