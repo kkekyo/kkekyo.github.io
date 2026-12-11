@@ -5,8 +5,8 @@
   const ADMIN = ROOT + "admin.html";
   if (!SavaGH.getToken()) { location.replace(ADMIN); return; }
   const C = SavaCore;
-  const PAGES = [["index.html", "Головна"], ["about.html", "Про клініку"], ["services.html", "Усі послуги"], ["service-konsultaciyi.html", "Консультації"], ["service-nevrologiya.html", "Неврологія"], ["service-neyrokhirurhiya.html", "Нейрохірургія"], ["service-diahnostyka.html", "Діагностика"], ["service-laboratoriya.html", "Лабораторія"], ["prices.html", "Ціни"], ["doctors.html", "Лікарі"], ["contacts.html", "Контакти"], ["privacy.html", "Конфіденційність"]];
-  const BLOCK_TAB = { doctors: ["doctors", "Лікарі"], "team-home": ["doctors", "Лікарі"], services: ["services", "Послуги й ціни"], prices: ["services", "Послуги й ціни"], strip: ["contacts", "Контакти"], "contact-list": ["contacts", "Контакти"], book: ["contacts", "Контакти"], side: ["contacts", "Контакти"], "about-facts": ["contacts", "Контакти"] };
+  const PAGES = [["index.html", "Головна"], ["about.html", "Про клініку"], ["services.html", "Усі послуги"], ["service-konsultaciyi.html", "Консультації"], ["service-nevrologiya.html", "Неврологія"], ["service-neyrokhirurhiya.html", "Нейрохірургія"], ["service-diahnostyka.html", "Діагностика"], ["service-laboratoriya.html", "Лабораторія"], ["prices.html", "Ціни"], ["doctors.html", "Лікарі"], ["news.html", "Новини"], ["contacts.html", "Контакти"], ["privacy.html", "Конфіденційність"]];
+  const BLOCK_TAB = { "news-list": ["news", "Новини"], "news-home": ["news", "Новини"], "services-catalog": ["services", "Послуги й ціни"], doctors: ["doctors", "Лікарі"], "team-home": ["doctors", "Лікарі"], services: ["services", "Послуги й ціни"], prices: ["services", "Послуги й ціни"], strip: ["contacts", "Контакти"], "contact-list": ["contacts", "Контакти"], book: ["contacts", "Контакти"], side: ["contacts", "Контакти"], "about-facts": ["contacts", "Контакти"] };
   const pageUrl = (lang, page) => ROOT + (lang === "uk" ? "" : lang + "/") + page + "?edit=1";
 
   /* ---------- панель ---------- */
