@@ -40,7 +40,7 @@
       readTime: n => n + " хв читання", showMore: "Показати ще", all: "Усі", found: n => "Знайдено: " + n, nothing: "Нічого не знайдено. Змініть фільтр або пошуковий запит.", resetFilter: "Скинути фільтр",
       findDoctor: "Ім'я лікаря або спеціальність", findService: "Назва послуги", byField: "Фахівці за галузями", byCat: "Напрями", details: "Детальніше", bookDoctor: "Записатися до лікаря",
       since: y => "Практикує з " + y + " року", specialty: "Спеціальність", field: "Галузь", qual: "Кваліфікація", experience: "Досвід", aboutDoctor: "Про лікаря", servicesPrices: "Послуги та ціни",
-      cost: "Вартість", duration: "Тривалість", svcAbout: "Про послугу", prep: "Як підготуватися", prepNote: "Якщо маєте сумніви щодо підготовки, зателефонуйте нам — підкажемо.", whoDoes: "Лікарі, які надають послугу", similar: "Схожі послуги",
+      cost: "Вартість", duration: "Тривалість", svcAbout: "Про послугу", prep: "Як підготуватися", prepNote: "Якщо маєте сумніви щодо підготовки, зателефонуйте нам — підкажемо.", whoDoes: "Лікарі, які надають послугу", similar: "Схожі послуги", otherCats: "Інші напрями", catDoctors: "Лікарі напряму", catLead: "Послуги напряму «{0}» та їхня вартість.",
       catalog: "Каталог послуг", catalogLead: "Оберіть напрям або знайдіть послугу за назвою.", backNews: "До всіх новин", allDoctors: "Усі лікарі", onRequest: "Ціну уточнюйте за телефоном"
     },
     ru: {
@@ -71,7 +71,7 @@
       readTime: n => n + " min read", showMore: "Show more", all: "All", found: n => "Found: " + n, nothing: "Nothing found. Try another filter or search term.", resetFilter: "Reset filter",
       findDoctor: "Doctor's name or specialty", findService: "Service name", byField: "Specialists by field", byCat: "Areas", details: "Learn more", bookDoctor: "Book this doctor",
       since: y => "Practising since " + y, specialty: "Specialty", field: "Field", qual: "Qualification", experience: "Experience", aboutDoctor: "About the doctor", servicesPrices: "Services and prices",
-      cost: "Price", duration: "Duration", svcAbout: "About the service", prep: "How to prepare", prepNote: "If you are unsure how to prepare, give us a call and we will help.", whoDoes: "Doctors who provide this service", similar: "Similar services",
+      cost: "Price", duration: "Duration", svcAbout: "About the service", prep: "How to prepare", prepNote: "If you are unsure how to prepare, give us a call and we will help.", whoDoes: "Doctors who provide this service", similar: "Similar services", otherCats: "Other areas", catDoctors: "Doctors in this area", catLead: "{0}: services and prices.",
       catalog: "Service catalogue", catalogLead: "Choose an area or find a service by name.", backNews: "All news", allDoctors: "All doctors", onRequest: "Please call us for the price"
     }
   };
@@ -174,7 +174,7 @@
   }
   function normCategory(c) {
     if (!c || !ID_RE.test(c.id || "")) return null;
-    return { id: c.id, page: typeof c.page === "string" && /^[a-z0-9-]{1,40}\.html$/.test(c.page) ? c.page : null, name: str(c.name, 80) || c.id, i18n: normI18n(c.i18n, ["name"], { name: 80 }) };
+    return { id: c.id, page: typeof c.page === "string" && /^[a-z0-9-]{1,40}\.html$/.test(c.page) ? c.page : null, slug: slugOf(c.slug), name: str(c.name, 80) || c.id, i18n: normI18n(c.i18n, ["name"], { name: 80 }) };
   }
   const IMG_DIR_RE = dir => new RegExp("^assets/img/" + dir + "/[a-z0-9-]{1,80}\\.(webp|jpg|jpeg|png)$");
   const imgOf = (v, dir) => (typeof v === "string" && IMG_DIR_RE(dir).test(v) ? v : "");
@@ -322,8 +322,8 @@
   const todayISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 
   /* ---------- Згенеровані сторінки: новини, лікарі, послуги ---------- */
-  const GEN_PREFIX = { news: "novyny-", doctor: "likar-", service: "posluha-" };
-  const GEN_PARENT = { news: "news.html", doctor: "doctors.html", service: "services.html" };
+  const GEN_PREFIX = { news: "novyny-", doctor: "likar-", service: "posluha-", category: "napriam-" };
+  const GEN_PARENT = { news: "news.html", doctor: "doctors.html", service: "services.html", category: "services.html" };
   const hasServicePage = s => !isEmptyRich(s.desc) || !isEmptyRich(s.prep);
   const newsSorted = list => list.filter(n => !n.draft).map((n, i) => [n, i]).sort((a, b) => (b[0].date || "").localeCompare(a[0].date || "") || a[1] - b[1]).map(x => x[0]);
   /* { kind, id, file, item } для кожної сторінки; адреса = префікс + slug (стабільний, зберігається в записі) */
@@ -341,10 +341,14 @@
     add("news", newsSorted(content.news || []), n => n.title);
     add("doctor", content.doctors || [], d => d.name);
     add("service", (content.services || []).filter(hasServicePage), s => s.name);
+    // напрями, додані в адмінці (без власної HTML-сторінки), отримують згенеровану сторінку, щойно в них є хоч одна послуга
+    const used = new Set((content.services || []).map(s => s.cat));
+    add("category", (content.categories || []).filter(c => !c.page && used.has(c.id)), c => c.name);
     return out;
   }
   function linksOf(content) {
-    const L = { news: {}, doctor: {}, service: {} };
+    const L = { news: {}, doctor: {}, service: {}, category: {} };
+    (content.categories || []).forEach(c => { if (c.page) L.category[c.id] = c.page; });
     genPages(content).forEach(g => { L[g.kind][g.id] = g.file; });
     return L;
   }
@@ -407,10 +411,10 @@
 
   function nav(ctx, data) {
     const L = ctx.lang;
-    const cats = data.categories.filter(c => c.page);
+    const cats = data.categories.filter(c => data.links.category[c.id]);
     return [
       { label: t(L, "about"), href: "about.html" },
-      { label: t(L, "services"), kids: cats.map(c => [c.page, tr(c, "name", L)]).concat([["services.html", t(L, "allServices")]]) },
+      { label: t(L, "services"), kids: cats.map(c => [data.links.category[c.id], tr(c, "name", L)]).concat([["services.html", t(L, "allServices")]]) },
       { label: t(L, "doctors"), href: "doctors.html" },
       { label: t(L, "prices"), href: "prices.html" },
       { label: t(L, "news"), href: "news.html" },
@@ -445,7 +449,7 @@
       headWrap: '<a class="logo" href="./" aria-label="' + esc(t(L, "toHome")) + '">' + logoImg(ctx, "logo.png") + '</a><div class="info"><div class="info-item">' + ico("pin") + "<span>" + esc(C.address) + '</span></div><div class="info-item">' + ico("phone") + "<span>" + phones + '</span></div><div class="info-item">' + ico("clock") + "<span>" + esc(C.hoursShort) + "</span></div></div>",
       menu,
       footer: '<div class="wrap"><div class="foot-top"><div class="brand"><a class="logo" href="./" aria-label="' + esc(t(L, "toHome")) + '">' + logoImg(ctx, "logo-white.png") + "</a><p>" + esc(C.footerAbout) + "</p>" + '</div><nav aria-label="' + esc(t(L, "footServices")) + '"><span class="k">' + esc(t(L, "footServices")) + "</span>" +
-        data.categories.filter(c => c.page).map(c => '<a href="' + esc(c.page) + '">' + esc(tr(c, "name", L)) + "</a>").join("") + '<a href="services.html">' + esc(t(L, "allServices")) + '</a></nav><nav aria-label="' + esc(t(L, "footPatients")) + '"><span class="k">' + esc(t(L, "footPatients")) + '</span><a href="about.html">' + esc(t(L, "about")) + '</a><a href="doctors.html">' + esc(t(L, "doctors")) + '</a><a href="prices.html">' + esc(t(L, "prices")) + '</a><a href="privacy.html">' + esc(t(L, "privacy")) + "</a></nav>" +
+        data.categories.filter(c => data.links.category[c.id]).map(c => '<a href="' + esc(data.links.category[c.id]) + '">' + esc(tr(c, "name", L)) + "</a>").join("") + '<a href="services.html">' + esc(t(L, "allServices")) + '</a></nav><nav aria-label="' + esc(t(L, "footPatients")) + '"><span class="k">' + esc(t(L, "footPatients")) + '</span><a href="about.html">' + esc(t(L, "about")) + '</a><a href="doctors.html">' + esc(t(L, "doctors")) + '</a><a href="prices.html">' + esc(t(L, "prices")) + '</a><a href="privacy.html">' + esc(t(L, "privacy")) + "</a></nav>" +
         '<div class="col"><span class="k">' + esc(t(L, "contacts")) + "</span><span>" + esc(C.address) + '</span><a href="' + esc(telHref(C.phone)) + '">' + esc(C.phone) + "</a>" + (C.email ? '<a href="mailto:' + esc(C.email) + '">' + esc(C.email) + "</a>" : "") + (TG ? "<a" + ext(TG) + ">Telegram</a>" : "") + (IG ? "<a" + ext(IG) + ">Instagram</a>" : "") + "</div></div>" +
         '<p class="disc">' + esc(C.disclaimer) + '</p><div class="foot-bot"><span>© ' + year + " " + esc(C.name) + '</span><span class="credit">' + esc(t(L, "credit")) + " <b>OrangeDev</b></span></div></div>",
       callbar: '<a class="btn btn-acc" href="' + esc(telHref(C.phone)) + '">' + esc(t(L, "call")) + "</a>" + (TG ? '<a class="btn btn-out"' + ext(TG) + ">Telegram</a>" : '<a class="btn btn-out" href="' + BOOK + '">' + esc(t(L, "bookShort")) + "</a>")
@@ -461,9 +465,10 @@
     nevrologiya: ["#12408F", "#3B8CF0", '<path d="M12 4v16M9 5a3 3 0 0 0-3 3 3 3 0 0 0-1.5 4A3 3 0 0 0 6 17a3 3 0 0 0 3 2M15 5a3 3 0 0 1 3 3 3 3 0 0 1 1.5 4A3 3 0 0 1 18 17a3 3 0 0 1-3 2"/>'],
     neyrokhirurhiya: ["#0B2F7A", "#2A6FDB", '<path d="M12 3v18M8.5 6h7M8 10h8M8 14h8M8.5 18h7"/>'],
     diahnostyka: ["#0E5A9C", "#35B2E8", '<path d="M3 12h4l2-6 4 12 2-6h6"/>'],
-    laboratoriya: ["#163E8C", "#6A8CF5", '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>']
+    laboratoriya: ["#163E8C", "#6A8CF5", '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>'],
+    all: ["#1D3F9C", "#4F86F7", '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>']
   };
-  const art = catId => { const a = CAT_ART[catId] || ["#1D3F9C", "#4F86F7", '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>']; return { style: "--c1:" + a[0] + ";--c2:" + a[1], svg: '<svg class="art" viewBox="0 0 24 24" aria-hidden="true">' + a[2] + "</svg>" }; };
+  const art = catId => { const a = CAT_ART[catId] || ["#123B8A", "#3F7FE8", '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>']; return { style: "--c1:" + a[0] + ";--c2:" + a[1], svg: '<svg class="art" viewBox="0 0 24 24" aria-hidden="true">' + a[2] + "</svg>" }; };
   const NEWS_ART = '<svg class="art" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 12h10M7 15h8"/></svg>';
   const vt = (p, id) => ' style="view-transition-name:vt-' + p + "-" + esc(id) + '"';
   const qAttr = parts => esc(parts.filter(Boolean).join(" ").toLowerCase());
@@ -497,7 +502,7 @@
     const L = ctx.lang, note = tr(s, "note", L), href = data && data.links.service[s.id];
     return '<div class="row" id="' + esc(s.id) + '"><div><div class="name">' + (href ? '<a href="' + esc(href) + '">' + esc(tr(s, "name", L)) + "</a>" : esc(tr(s, "name", L))) + "</div>" + (note ? '<div class="note">' + esc(note) + "</div>" : "") + '</div><div class="price' + (s.price == null ? " na" : "") + '">' + (s.price != null && s.priceFrom ? '<small>' + (L === "en" ? "from" : L === "ru" ? "от" : "від") + "</small> " : "") + esc(money(s.price, L)) + '</div><a class="btn btn-out btn-sm" href="' + BOOK + '">' + esc(t(L, "bookShort")) + "</a></div>";
   }
-  const serviceHref = (s, data) => data.links.service[s.id] || ((data.categories.find(c => c.id === s.cat) || {}).page || "prices.html") + "#" + s.id;
+  const serviceHref = (s, data) => data.links.service[s.id] || (data.links.category[s.cat] || "prices.html") + "#" + s.id;
   function serviceCard(s, ctx, data) {
     const L = ctx.lang, a = art(s.cat), href = serviceHref(s, data), note = tr(s, "note", L);
     return '<article class="scard" data-flt-item data-cat="' + esc(s.cat) + '" data-q="' + qAttr([tr(s, "name", L), note, catName(data.categories, s.cat, L)]) + '">' +
@@ -522,8 +527,9 @@
     const L = ctx.lang, it = ctx.item;
     if (ctx.kind === "news") return "<h1>" + esc(tr(it, "title", L)) + "</h1>" + crumbs(ctx, [["news.html", t(L, "news")]], tr(it, "title", L));
     if (ctx.kind === "doctor") return "<h1>" + esc(tr(it, "name", L)) + "</h1>" + crumbs(ctx, [["doctors.html", t(L, "doctors")]], tr(it, "name", L));
-    const c = data.categories.find(x => x.id === it.cat);
-    return "<h1>" + esc(tr(it, "name", L)) + "</h1>" + crumbs(ctx, [["services.html", t(L, "services")]].concat(c && c.page ? [[c.page, tr(c, "name", L)]] : []), tr(it, "name", L));
+    if (ctx.kind === "category") return "<h1>" + esc(tr(it, "name", L)) + "</h1>" + crumbs(ctx, [["services.html", t(L, "services")]], tr(it, "name", L));
+    const c = data.categories.find(x => x.id === it.cat), ch = c && data.links.category[c.id];
+    return "<h1>" + esc(tr(it, "name", L)) + "</h1>" + crumbs(ctx, [["services.html", t(L, "services")]].concat(ch ? [[ch, tr(c, "name", L)]] : []), tr(it, "name", L));
   }
   function newsArticle(ctx, data) {
     const L = ctx.lang, n = ctx.item, body = sanitizeRich(tr(n, "body", L), { root: ctx.root, alt: tr(n, "title", L) }), ex = tr(n, "excerpt", L);
@@ -566,6 +572,27 @@
       (sim.length ? "<section><h2>" + esc(t(L, "similar")) + '</h2><div class="scards scards-sm">' + sim.map(x => serviceCard(x, ctx, data)).join("") + "</div></section>" : "") +
       '</div><aside class="side">' + renderBlock("side", {}, ctx, data) + "</aside></div>";
   }
+  /* Напрями (розділи послуг): статичні сторінки service-*.html або згенеровані napriam-*.html */
+  const linkedCats = data => data.categories.filter(c => data.links.category[c.id]);
+  const sameText = (a, b) => norm(a).toLowerCase() === norm(b).toLowerCase();
+  const catDoctors = (c, data) => { const ids = new Set(data.services.filter(s => s.cat === c.id).map(s => s.id)); return data.doctors.filter(d => d.services.some(x => ids.has(x)) || (d.spec && (sameText(d.spec, c.name) || sameText(d.spec, tr(c, "name", "en"))))); };
+  const miniDoc = (d, ctx, data) => { const L = ctx.lang, href = data.links.doctor[d.id]; return '<a class="mini-doc" href="' + esc(href) + '"><span class="mini-ph">' + (d.photo ? '<img src="' + esc(ctx.root + d.photo) + '" alt="" width="96" height="96" loading="lazy">' : esc(initials(tr(d, "name", L)))) + "</span><span><b>" + esc(tr(d, "name", L)) + "</b><small>" + esc(tr(d, "role", L)) + "</small></span></a>"; };
+  function catGrid(ctx, data, withAll) {
+    const L = ctx.lang;
+    const card = (href, name, a) => '<a class="svc-card" href="' + esc(href) + '"><div class="svc-img" style="' + a.style + '">' + a.svg + '</div><div class="svc-label">' + esc(name) + "</div></a>";
+    return linkedCats(data).map(c => card(data.links.category[c.id], tr(c, "name", L), art(c.id))).join("") + (withAll ? card("services.html", t(L, "allServices"), art("all")) : "");
+  }
+  const otherCats = (ctx, data, curId) => linkedCats(data).filter(c => c.id !== curId).map(c => '<a class="btn btn-out btn-sm" href="' + esc(data.links.category[c.id]) + '">' + esc(tr(c, "name", ctx.lang)) + "</a>").join("") + '<a class="btn btn-out btn-sm" href="services.html">' + esc(t(ctx.lang, "allServices")) + "</a>";
+  function categoryDetail(ctx, data) {
+    const L = ctx.lang, c = ctx.item, name = tr(c, "name", L);
+    const list = data.services.filter(s => s.cat === c.id), docs = catDoctors(c, data), others = otherCats(ctx, data, c.id);
+    return '<div class="detail"><div class="detail-main">' +
+      '<p class="lead">' + esc(t(L, "catLead").replace("{0}", name)) + "</p>" +
+      "<h2>" + esc(t(L, "servicesPrices")) + '</h2><div class="rows">' + (list.length ? list.map(s => serviceRow(s, ctx, data)).join("") : '<p class="rows-empty">' + esc(t(L, "noServices")) + "</p>") + "</div>" +
+      (docs.length ? "<h2>" + esc(t(L, "catDoctors")) + '</h2><div class="mini-docs">' + docs.map(d => miniDoc(d, ctx, data)).join("") + "</div>" : "") +
+      (others ? "<h2>" + esc(t(L, "otherCats")) + '</h2><div class="others">' + others + "</div>" : "") +
+      '</div><aside class="side">' + renderBlock("side", {}, ctx, data) + "</aside></div>";
+  }
   /* Блоки з даними: <div data-render="…"> */
   function renderBlock(kind, attrs, ctx, data) {
     const L = ctx.lang, C = data.clinic;
@@ -596,6 +623,9 @@
       case "news-article": return ctx.item ? newsArticle(ctx, data) : "";
       case "doctor-profile": return ctx.item ? doctorProfile(ctx, data) : "";
       case "service-detail": return ctx.item ? serviceDetail(ctx, data) : "";
+      case "category-detail": return ctx.item ? categoryDetail(ctx, data) : "";
+      case "cat-grid": return catGrid(ctx, data, attrs.all);
+      case "other-cats": return otherCats(ctx, data, attrs.cat);
       case "strip": return '<a class="strip-card"' + (MAP ? ext(MAP) : ' href="contacts.html"') + ">" + ico("pin", "strip-i") + "<div><small>" + esc(t(L, "address")) + "</small><b>" + esc(C.address) + '</b></div></a><a class="strip-card" href="' + esc(telHref(C.phone)) + '">' + ico("phone", "strip-i") + "<div><small>" + esc(t(L, "phone")) + "</small><b>" + esc(C.phone) + '</b></div></a><a class="strip-card" href="contacts.html">' + ico("clock", "strip-i") + "<div><small>" + esc(t(L, "hoursShort")) + "</small><b>" + esc(C.hoursShort) + "</b></div></a>";
       case "contact-list": return '<div class="c-item">' + ico("phone") + "<div><small>" + esc(t(L, "phone")) + '</small><a href="' + esc(telHref(C.phone)) + '">' + esc(C.phone) + "</a>" + (C.phone2 ? '<br><a href="' + esc(telHref(C.phone2)) + '">' + esc(C.phone2) + "</a>" : "") + "</div></div>" +
         (C.email ? '<div class="c-item">' + ico("mail") + "<div><small>" + esc(t(L, "email")) + '</small><a href="mailto:' + esc(C.email) + '">' + esc(C.email) + "</a></div></div>" : "") +
@@ -613,7 +643,7 @@
     const data = { clinic: clinicFrom(content.values, ctx.lang), categories: content.categories, services: content.services, doctors: content.doctors, news: content.news || [], newsCats: content.newsCats || [], links: linksOf(content) };
     const ch = renderChrome(ctx, data);
     Object.keys(ch).forEach(id => { const e = doc.getElementById(id); if (e) e.innerHTML = ch[id]; });
-    doc.querySelectorAll("[data-render]").forEach(e => { e.innerHTML = renderBlock(e.getAttribute("data-render"), { cat: e.getAttribute("data-cat") }, ctx, data); });
+    doc.querySelectorAll("[data-render]").forEach(e => { e.innerHTML = renderBlock(e.getAttribute("data-render"), { cat: e.getAttribute("data-cat"), all: e.hasAttribute("data-all") }, ctx, data); });
     return data;
   }
   const pageKey = (lang, page) => (lang === "uk" ? "" : lang + "/") + page;

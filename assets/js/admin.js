@@ -351,11 +351,11 @@
       fld("Прізвище, ім'я, по батькові *", inp(d.name, v => { d.name = v; upd(); }, { max: 120 })),
       fld("Спеціальність", inp(d.role, v => { d.role = v; upd(); }, { max: 80, ph: "наприклад, Лікар-невролог" })),
       (() => { const g = el("div", "a-grid2");
-        const specs = Array.from(new Set(W.doctors.map(x => x.spec).filter(Boolean))); const dl = el("datalist"); dl.id = id("sp"); specs.forEach(v => { const o = el("option"); o.value = v; dl.append(o); });
+        const specs = Array.from(new Set(W.doctors.map(x => x.spec).concat(W.categories.map(c => c.name)).filter(Boolean))); const dl = el("datalist"); dl.id = id("sp"); specs.forEach(v => { const o = el("option"); o.value = v; dl.append(o); });
         const sp = inp(d.spec, v => { d.spec = v; touch(); }, { max: 60, ph: "наприклад, Неврологія" }); sp.setAttribute("list", dl.id);
         const yr = new Date().getFullYear();
         g.append(
-          fld("Галузь (для фільтра на сторінці «Лікарі»)", sp, "Лікарі з однаковою галуззю потрапляють в одну кнопку фільтра. Порожньо — береться спеціальність."),
+          fld("Галузь (для фільтра на сторінці «Лікарі»)", sp, "Лікарі з однаковою галуззю потрапляють в одну кнопку фільтра. Якщо галузь збігається з назвою напряму послуг — лікаря видно на сторінці цього напряму. Порожньо — береться спеціальність."),
           fld("Кваліфікація", inp(d.qual, v => { d.qual = v; touch(); }, { max: 160, ph: "наприклад, Лікар вищої категорії" })),
           fld("Практикує з (рік)", inp(d.since == null ? "" : String(d.since), v => { const n = v.trim() === "" ? null : Math.round(Number(v)); d.since = n !== null && isFinite(n) && n >= 1950 && n <= yr ? n : null; upd(); }, { type: "number", min: 1950, maxN: yr, ph: "наприклад, 2005" }), "На сайті: «Практикує з 2005 року» — не застаріває з роками."),
           fld("Стаж, років (якщо рік не вказано)", inp(d.exp == null ? "" : String(d.exp), (v, x) => { const n = v.trim() === "" ? null : Math.max(0, Math.min(80, Math.round(Number(v)))); d.exp = isFinite(n) ? n : null; upd(); }, { type: "number", min: 0, maxN: 80, ph: "порожньо — не показувати" }))
@@ -365,7 +365,7 @@
       fld("Освіта та досвід", inp(d.edu, v => { d.edu = v; touch(); }, { multi: true, rows: 4, max: 2000 }), "Кожен рядок — окремий пункт списку")
     );
     const home = el("input"); home.type = "checkbox"; home.checked = d.home; home.id = id("hm");
-    home.addEventListener("change", () => { d.home = home.checked; upd(); show("doctors"); });
+    home.addEventListener("change", () => { if (home.checked && W.doctors.filter(x => x.home && x !== d).length >= 4) { home.checked = false; toast("На головній показується до 4 лікарів. Спершу зніміть позначку в іншого.", true); return; } d.home = home.checked; upd(); show("doctors"); });
     const hl = el("label", "consent"); hl.htmlFor = home.id; hl.append(home, el("span", null, "Показувати на головній сторінці"));
     f.append(hl);
     // фото
@@ -438,7 +438,7 @@
       acts.append(btn("↑", "a-icon", () => { if (move(W.categories, ci, -1)) { show("services"); touch(); } }, "Розділ вище"), btn("↓", "a-icon", () => { if (move(W.categories, ci, 1)) { show("services"); touch(); } }, "Розділ нижче"));
       if (!c.page) acts.append(btn("Видалити розділ", "a-danger", () => { const n = W.services.filter(s => s.cat === c.id).length; if (!confirm("Видалити розділ «" + c.name + "»" + (n ? " разом з " + n + " послугами" : "") + "?")) return; W.services = W.services.filter(s => s.cat !== c.id); W.categories.splice(ci, 1); show("services"); touch(); }));
       hd.append(name, acts);
-      sec.append(hd, el("small", "adm-hint", c.page ? "Сторінка напряму: " + c.page : "Окремої сторінки немає — розділ видно лише на сторінці «Ціни»."));
+      sec.append(hd, el("small", "adm-hint", c.page ? "Сторінка напряму: " + c.page : W.services.some(s => s.cat === c.id) ? "Новий напрям: після збереження з'явиться в меню «Послуги», на головній, у каталозі послуг, на сторінці «Ціни» і отримає власну сторінку." : "Додайте хоча б одну послугу — тоді напрям з'явиться на сайті (меню, головна, каталог, ціни)."));
       sec.append(trBox(c, ["name"], ["Назва розділу"]));
       const rows = el("div", "a-rows");
       const list = W.services.filter(s => s.cat === c.id);
@@ -563,7 +563,7 @@
     Object.keys(pend).forEach(p => { if (now.has(p)) files.push({ path: p, base64: pend[p].base64 }); });
     before.forEach(p => { if (!now.has(p) && !/\/doctors\//.test(p)) files.push({ path: p, remove: true }); });
     // постійні адреси сторінок (не змінюються, якщо потім виправити заголовок)
-    const PFX = { news: "novyny-", doctor: "likar-", service: "posluha-" };
+    const PFX = { news: "novyny-", doctor: "likar-", service: "posluha-", category: "napriam-" };
     C.genPages(W).forEach(g => { const t = g.item.title || g.item.name; if (!g.item.slug && !isPh(t)) g.item.slug = g.file.slice(PFX[g.kind].length, -5); });
     const parts = { values: W.values, seo: W.seo, categories: W.categories, services: W.services, doctors: W.doctors, news: W.news, newsCats: W.newsCats };
     const what = [JSON.stringify(SAVED.doctors) !== JSON.stringify(W.doctors) || Object.keys(photos).length ? "лікарі" : "", JSON.stringify([SAVED.categories, SAVED.services]) !== JSON.stringify([W.categories, W.services]) ? "послуги й ціни" : "", JSON.stringify(SAVED.values) !== JSON.stringify(W.values) ? "контакти" : "", JSON.stringify(SAVED.seo) !== JSON.stringify(W.seo) ? "SEO" : "", JSON.stringify([SAVED.news, SAVED.newsCats]) !== JSON.stringify([W.news, W.newsCats]) ? "новини" : ""].filter(Boolean).join(", ");
