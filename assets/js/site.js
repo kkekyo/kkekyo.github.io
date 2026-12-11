@@ -193,7 +193,7 @@ async function clientIndex() {
       });
     } catch (e) { /* пропускаємо сторінку */ }
   }));
-  const catPage = {}; content.categories.forEach(c => { catPage[c.id] = c.page || "prices.html"; });
+  const catLinks = SavaCore.linksOf(content).category, catPage = {}; content.categories.forEach(c => { catPage[c.id] = catLinks[c.id] || "prices.html"; });
   content.services.forEach(s => idx.push({ k: "service", t: SavaCore.tr(s, "name", LANG), x: [SavaCore.tr(s, "note", LANG), SavaCore.money(s.price, LANG)].filter(Boolean).join(" · "), u: catPage[s.cat] + "#" + s.id }));
   content.doctors.forEach(d => idx.push({ k: "doctor", t: SavaCore.tr(d, "name", LANG), x: [SavaCore.tr(d, "role", LANG), SavaCore.tr(d, "bio", LANG)].filter(Boolean).join(" · "), u: "doctors.html#" + d.id }));
   return idx;

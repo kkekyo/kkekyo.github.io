@@ -75,6 +75,10 @@ function genMeta(gen, lang) {
     const exp = it.since ? Core.t(lang, "since")(it.since) : it.exp != null ? Core.t(lang, "expLabel")(it.exp) : "";
     return { title: name + (role ? " — " + role : "") + " | Sava Medical", desc: clip([role, exp].filter(Boolean).join(", ") + ". " + (isPh(bio) ? (en ? "Book an appointment at Sava Medical clinic." : "Запис на прийом у клініці Sava Medical.") : bio), 160), image: it.photo, noindex: isPh(name) };
   }
+  if (gen.kind === "category") {
+    const name = Core.tr(it, "name", lang), list = content.services.filter(s => s.cat === it.id).map(s => Core.tr(s, "name", lang));
+    return { title: name + (en ? " — services and prices" : " — послуги та ціни") + " | Sava Medical", desc: clip(name + ": " + list.join(", ") + ". " + (en ? "Book an appointment at Sava Medical clinic." : "Запис у клініці Sava Medical."), 160), image: "", noindex: false };
+  }
   const name = Core.tr(it, "name", lang), price = it.price != null ? (it.priceFrom ? (en ? "from " : "від ") : "") + Core.money(it.price, lang) : "";
   return { title: name + (price ? (en ? " — price " : " — ціна ") + price : "") + " | Sava Medical", desc: clip([Core.tr(it, "note", lang), Core.plainText(Core.tr(it, "desc", lang)) || Core.plainText(Core.tr(it, "prep", lang))].filter(Boolean).join(". "), 160), image: it.img, noindex: isPh(name) };
 }
@@ -117,9 +121,9 @@ function seoHead(document, lang, page, data, h1, gen) {
     const items = [{ name: Core.t(lang, "home"), item: pageUrl(lang, "index.html") }];
     if (PAGE_PARENT[page]) items.push({ name: Core.t(lang, "services"), item: pageUrl(lang, PAGE_PARENT[page]) });
     if (gen) {
-      items.push({ name: Core.t(lang, { news: "news", doctor: "doctors", service: "services" }[gen.kind]), item: pageUrl(lang, gen.parent) });
+      items.push({ name: Core.t(lang, { news: "news", doctor: "doctors", service: "services", category: "services" }[gen.kind]), item: pageUrl(lang, gen.parent) });
       const c = gen.kind === "service" && data.categories.find(x => x.id === gen.item.cat);
-      if (c && c.page) items.push({ name: Core.tr(c, "name", lang), item: pageUrl(lang, c.page) });
+      if (c && data.links.category[c.id]) items.push({ name: Core.tr(c, "name", lang), item: pageUrl(lang, data.links.category[c.id]) });
     }
     items.push({ name: h1 || title, item: url });
     graph.push({ "@type": "BreadcrumbList", itemListElement: items.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, item: x.item })) });
@@ -168,7 +172,8 @@ function indexPage(document, lang, page, idx) {
   });
 }
 function indexData(lang, data, idx) {
-  const catPage = {}; data.categories.forEach(c => { catPage[c.id] = c.page || "prices.html"; });
+  const catPage = {}; data.categories.forEach(c => { catPage[c.id] = data.links.category[c.id] || "prices.html"; });
+  data.categories.forEach(c => { if (data.links.category[c.id] && !c.page) idx.push({ k: "page", t: Core.tr(c, "name", lang), x: clip(Core.t(lang, "catLead").replace("{0}", Core.tr(c, "name", lang)), 200), u: data.links.category[c.id] }); });
   data.services.forEach(s => idx.push({ k: "service", t: Core.tr(s, "name", lang), x: clip([Core.tr(s, "note", lang), Core.money(s.price, lang)].filter(Boolean).join(" · "), 200), u: data.links.service[s.id] || catPage[s.cat] + "#" + s.id }));
   data.doctors.forEach(d => idx.push({ k: "doctor", t: Core.tr(d, "name", lang), x: clip([Core.tr(d, "role", lang), Core.tr(d, "spec", lang), Core.tr(d, "bio", lang)].filter(Boolean).join(" · "), 200), u: data.links.doctor[d.id] || "doctors.html#" + d.id }));
   Core.newsSorted(data.news).forEach(n => idx.push({ k: "news", t: Core.tr(n, "title", lang), x: clip([Core.fmtDate(n.date, lang), Core.tr(n, "excerpt", lang) || Core.plainText(Core.tr(n, "body", lang))].filter(Boolean).join(" · "), 200), u: data.links.news[n.id] }));
