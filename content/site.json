@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "rev": 6,
-  "updated": "2026-12-11T16:42:06.811Z",
+  "rev": 7,
+  "updated": "2026-12-11T16:43:56.654Z",
   "values": {
     "clinic.address": "Кучеренка 2а/14",
     "clinic.maps": "https://maps.app.goo.gl/UYoKT6NMxWg9zPhX9",
@@ -405,7 +405,9 @@
       "edu": "Освіта: [ЗАКЛАД, РІК]\nПідвищення кваліфікації: [КУРСИ]\nНапрями роботи: [ПЕРЕЛІК]",
       "photo": "assets/img/doctors/d-1-mxi6c9ww.webp",
       "home": true,
-      "services": [],
+      "services": [
+        "s-7qvdmhjm4"
+      ],
       "i18n": {
         "ru": {
           "name": "[ФАМИЛИЯ ИМЯ ОТЧЕСТВО]",
