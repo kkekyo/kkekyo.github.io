@@ -216,6 +216,10 @@
     const i = inp(item.slug || "", v => { item.slug = C.slugify(v); show(); touch(); }, { max: 80, ph: C.slugify(titleOf()) || "" }); i.spellcheck = false;
     i.addEventListener("blur", () => { i.value = item.slug || ""; });
     const d = el("details", "a-tr"); d.append(el("summary", null, "Адреса сторінки"), url, fld("Частина адреси латиницею", i, "Порожньо — створиться із заголовка під час першого збереження. Після публікації краще не змінювати: старі посилання перестануть працювати."));
+    // адреса й підказка оновлюються, коли змінюється заголовок/ім'я (до цього показувалась застаріла адреса)
+    const refresh = () => { show(); i.placeholder = C.slugify(titleOf()) || ""; };
+    setTimeout(() => { const f = d.parentElement; if (f) f.addEventListener("input", e => { if (e.target !== i) refresh(); }); });
+    d.addEventListener("toggle", refresh);
     show(); return d;
   }
 

@@ -571,6 +571,11 @@ body.search-open{overflow:hidden}
 .a-tr[open]{padding-bottom:14px}
 .a-tr-l{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .a-tr-l > b{color:var(--blue-2);font-size:.9rem;text-transform:uppercase;letter-spacing:.05em}
+/* Поля всередині сірих панелей (переклад, адреса сторінки): фон поля = фон панелі, тож даємо білий фон і рамку, інакше поля «зникають» */
+.a-tr .field input,.a-tr .field select,.a-tr .field textarea,.a-tr .a-rich,.a-checks input:not([type=checkbox]){background:var(--surface);border-color:var(--line)}
+.a-tr .field input:hover,.a-tr .field select:hover,.a-tr .field textarea:hover{border-color:#B9C9E6}
+.a-tr .field input:focus,.a-tr .field select:focus,.a-tr .field textarea:focus,.a-tr .a-rich:focus-within{border-color:var(--sky)}
+.a-tr .a-rich .ql-toolbar.ql-snow{background:var(--bg-soft)}
 .a-cat{display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--shadow)}
 .a-cat-h{display:flex;gap:10px;align-items:center}
 .a-cat-h input{flex:1;min-width:0;min-height:48px;padding:0 14px;border:2px solid transparent;border-radius:10px;background:var(--field);font:700 1.15rem var(--font-head);color:var(--head)}
@@ -816,7 +821,6 @@ p,li,dd{text-wrap:pretty}
 @media (prefers-reduced-motion:no-preference){
   .rv{opacity:0;transform:translateY(18px)}
   .rv.in{opacity:1;transform:none;transition:opacity .55s var(--ease-out),transform .65s var(--ease-out);transition-delay:calc(var(--i,0) * 60ms)}
-  .rv.in.rv-done{transition:transform .3s var(--ease-out),box-shadow .3s var(--ease-out),border-color .2s;transition-delay:0s}
   @view-transition{navigation:auto}
   .navbar{view-transition-name:navbar}
   ::view-transition-group(*){animation-duration:.35s;animation-timing-function:cubic-bezier(.23,1,.32,1)}
@@ -864,3 +868,15 @@ p,li,dd{text-wrap:pretty}
 .pf-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .detail-main > section > h2,.prep > h2,.art-rel > h2,.pf-main h2{font-size:clamp(1.4rem,2.2vw,1.7rem)}
 @media (max-width:640px){.pf-facts{grid-template-columns:1fr 1fr}.pf-facts dd{font-size:1rem}}
+
+/* ===== Натискання на телефоні: відгук на дотик там, де на ПК є лише наведення ===== */
+.mini-doc:active{transform:scale(.98)}
+.soc a,.burger,.langs a{transition:color .3s,background-color .3s,transform .15s var(--ease-out)}
+.soc a:active,.langs a:active,.burger:active{transform:scale(.92)}
+.totop.show:active{transform:scale(.94)}
+.dd a:active,.foot-top a:active,.crumbs a:active{opacity:.7}
+@media (hover:none){
+  .soc a:active{color:var(--blue-2);background:var(--surface)}
+  .langs a:not([aria-current]):active{color:var(--blue-2);background:var(--bg-soft)}
+  .a-btn:not(:disabled):active{border-color:var(--blue-2);background:var(--bg-soft)}
+}
