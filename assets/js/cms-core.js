@@ -397,8 +397,8 @@
     map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>'
   };
   const ico = (n, cls) => '<svg class="i' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || P.pulse) + "</svg>";
-  const LOGO = '<svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="21" fill="var(--blue)"/><path d="M23 12v22M12 23h22" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/><circle cx="23" cy="23" r="21" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="3 6"/></svg>';
-  const WM = '<span class="wm"><b>SAVA</b><i>MEDICAL</i></span>';
+  /* Логотип клініки (знак + «Sava Medical»), вирізаний з офіційного зображення; у підвалі — білий варіант */
+  const logoImg = (ctx, f) => '<img class="logo-img" src="' + esc(ctx.root + "assets/img/" + f) + '" alt="Sava Medical" width="464" height="144" decoding="async">';
   const BOOK = "contacts.html#zapys";
   const ext = u => ' href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"';
   const money = (n, lang) => (n == null || n === "" ? t(lang, "price") : Number(n).toLocaleString("uk-UA").replace(/ | /g, " ") + " " + t(lang, "currency"));
@@ -442,9 +442,9 @@
     return {
       utilLeft: ico("pulse") + "<span>" + esc(C.tagline) + "</span>",
       utilRight: langSwitch(ctx) + '<div class="soc">' + socials(C, L) + '</div><a class="btn btn-acc" href="' + BOOK + '">' + esc(t(L, "book")) + "</a>",
-      headWrap: '<a class="logo" href="./" aria-label="' + esc(t(L, "toHome")) + '">' + LOGO + WM + '</a><div class="info"><div class="info-item">' + ico("pin") + "<span>" + esc(C.address) + '</span></div><div class="info-item">' + ico("phone") + "<span>" + phones + '</span></div><div class="info-item">' + ico("clock") + "<span>" + esc(C.hoursShort) + "</span></div></div>",
+      headWrap: '<a class="logo" href="./" aria-label="' + esc(t(L, "toHome")) + '">' + logoImg(ctx, "logo.png") + '</a><div class="info"><div class="info-item">' + ico("pin") + "<span>" + esc(C.address) + '</span></div><div class="info-item">' + ico("phone") + "<span>" + phones + '</span></div><div class="info-item">' + ico("clock") + "<span>" + esc(C.hoursShort) + "</span></div></div>",
       menu,
-      footer: '<div class="wrap"><div class="foot-top"><div class="brand"><a class="logo" href="./" aria-label="' + esc(t(L, "toHome")) + '">' + LOGO + WM + "</a><p>" + esc(C.footerAbout) + "</p>" + '</div><nav aria-label="' + esc(t(L, "footServices")) + '"><span class="k">' + esc(t(L, "footServices")) + "</span>" +
+      footer: '<div class="wrap"><div class="foot-top"><div class="brand"><a class="logo" href="./" aria-label="' + esc(t(L, "toHome")) + '">' + logoImg(ctx, "logo-white.png") + "</a><p>" + esc(C.footerAbout) + "</p>" + '</div><nav aria-label="' + esc(t(L, "footServices")) + '"><span class="k">' + esc(t(L, "footServices")) + "</span>" +
         data.categories.filter(c => c.page).map(c => '<a href="' + esc(c.page) + '">' + esc(tr(c, "name", L)) + "</a>").join("") + '<a href="services.html">' + esc(t(L, "allServices")) + '</a></nav><nav aria-label="' + esc(t(L, "footPatients")) + '"><span class="k">' + esc(t(L, "footPatients")) + '</span><a href="about.html">' + esc(t(L, "about")) + '</a><a href="doctors.html">' + esc(t(L, "doctors")) + '</a><a href="prices.html">' + esc(t(L, "prices")) + '</a><a href="privacy.html">' + esc(t(L, "privacy")) + "</a></nav>" +
         '<div class="col"><span class="k">' + esc(t(L, "contacts")) + "</span><span>" + esc(C.address) + '</span><a href="' + esc(telHref(C.phone)) + '">' + esc(C.phone) + "</a>" + (C.email ? '<a href="mailto:' + esc(C.email) + '">' + esc(C.email) + "</a>" : "") + (TG ? "<a" + ext(TG) + ">Telegram</a>" : "") + (IG ? "<a" + ext(IG) + ">Instagram</a>" : "") + "</div></div>" +
         '<p class="disc">' + esc(C.disclaimer) + '</p><div class="foot-bot"><span>© ' + year + " " + esc(C.name) + '</span><span class="credit">' + esc(t(L, "credit")) + " <b>OrangeDev</b></span></div></div>",
