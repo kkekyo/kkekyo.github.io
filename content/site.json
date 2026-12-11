@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "rev": 4,
-  "updated": "2026-12-11T00:36:30.435Z",
+  "rev": 5,
+  "updated": "2026-12-11T16:39:19.137Z",
   "values": {
     "clinic.address": "Кучеренка 2а/14",
     "clinic.maps": "https://maps.app.goo.gl/UYoKT6NMxWg9zPhX9",
@@ -9,7 +9,22 @@
     "clinic.address@ru": "Кучеренка 2а/14",
     "clinic.address@en": "Kucherenka 2a/14"
   },
-  "texts": {},
+  "texts": {
+    "index.html": [
+      {
+        "key": "p2",
+        "orig": "Оберіть напрям, щоб побачити послуги та ціни.",
+        "value": "Оберіть напрям, щоб побачити послуги та ціни!",
+        "html": false
+      },
+      {
+        "key": "p6",
+        "orig": "Познайомтеся з лікарями до візиту.",
+        "value": "Ознайомтеся з лікарями до візиту.",
+        "html": false
+      }
+    ]
+  },
   "seo": {},
   "categories": [
     {
