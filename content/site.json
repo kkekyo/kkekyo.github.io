@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "rev": 3,
-  "updated": "2026-12-11T00:35:08.955Z",
+  "rev": 4,
+  "updated": "2026-12-11T00:36:30.435Z",
   "values": {
     "clinic.address": "Кучеренка 2а/14",
     "clinic.maps": "https://maps.app.goo.gl/UYoKT6NMxWg9zPhX9",
@@ -506,18 +506,5 @@
       }
     }
   ],
-  "news": [
-    {
-      "id": "n-94dm99l9s",
-      "slug": "novyna",
-      "title": "Новина",
-      "date": "2026-12-11",
-      "cat": "porady",
-      "excerpt": "Створення сайту",
-      "cover": "assets/img/news/n-94dm99l9s-mxi97xld6or.webp",
-      "body": "<p>Сьогодні було створено сайт savamedical. Вітаю!</p>",
-      "draft": false,
-      "i18n": {}
-    }
-  ]
+  "news": []
 }
