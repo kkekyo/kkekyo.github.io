@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "rev": 17,
-  "updated": "2026-12-13T23:10:54.494Z",
+  "rev": 18,
+  "updated": "2026-12-13T23:26:42.091Z",
   "values": {
     "clinic.address": "м. Полтава, вул. Кучеренка, 2а/14",
     "clinic.maps": "https://maps.app.goo.gl/UYoKT6NMxWg9zPhX9",
@@ -415,6 +415,10 @@
         "s-perv",
         "s-povt"
       ],
+      "prices": {
+        "s-perv": 950,
+        "s-povt": 650
+      },
       "i18n": {
         "ru": {
           "name": "[ФАМИЛИЯ ИМЯ ОТЧЕСТВО]",
@@ -437,6 +441,7 @@
       "page": null,
       "slug": "",
       "name": "Новини клініки",
+      "img": "",
       "i18n": {
         "en": {
           "name": "Clinic news"
@@ -448,6 +453,7 @@
       "page": null,
       "slug": "",
       "name": "Корисно знати",
+      "img": "",
       "i18n": {
         "en": {
           "name": "Health tips"
@@ -459,6 +465,7 @@
       "page": null,
       "slug": "",
       "name": "Акції",
+      "img": "",
       "i18n": {
         "en": {
           "name": "Special offers"
