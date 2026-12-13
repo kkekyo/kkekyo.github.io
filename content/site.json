@@ -34,6 +34,7 @@
       "page": "service-konsultaciyi.html",
       "slug": "",
       "name": "Консультації",
+      "img": "assets/img/categories/konsultaciyi.webp",
       "i18n": {
         "ru": {
           "name": "Консультации"
@@ -48,6 +49,7 @@
       "page": "service-nevrologiya.html",
       "slug": "",
       "name": "Неврологія",
+      "img": "assets/img/categories/nevrologiya.webp",
       "i18n": {
         "ru": {
           "name": "Неврология"
@@ -62,6 +64,7 @@
       "page": "service-neyrokhirurhiya.html",
       "slug": "",
       "name": "Нейрохірургія",
+      "img": "assets/img/categories/neyrokhirurhiya.webp",
       "i18n": {
         "ru": {
           "name": "Нейрохирургия"
@@ -76,6 +79,7 @@
       "page": "service-diahnostyka.html",
       "slug": "",
       "name": "Діагностика",
+      "img": "assets/img/categories/diahnostyka.webp",
       "i18n": {
         "ru": {
           "name": "Диагностика"
@@ -90,6 +94,7 @@
       "page": "service-laboratoriya.html",
       "slug": "",
       "name": "Лабораторія",
+      "img": "assets/img/categories/laboratoriya.webp",
       "i18n": {
         "ru": {
           "name": "Лаборатория"
