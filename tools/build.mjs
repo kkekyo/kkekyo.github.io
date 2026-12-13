@@ -64,6 +64,10 @@ const realPhone = p => { const d = String(p || "").replace(/[^\d+]/g, ""); retur
 const real = s => (s && !/^\[/.test(String(s).trim()) ? String(s) : "");
 /* Заголовок і опис згенерованих сторінок (новина, лікар, послуга) */
 const isPh = v => /^\s*\[/.test(String(v || ""));
+/* Місто клініки — для локального пошуку («невролог у Полтаві»): заголовки згенерованих сторінок і розмітка schema.org.
+   Координати — з картки «Медичний центр SavaMedical» у Google Maps. */
+const CITY = { name: { uk: "Полтава", en: "Poltava" }, in: { uk: "у Полтаві", en: "in Poltava" }, region: { uk: "Полтавська область", en: "Poltava Oblast" }, lat: 49.6015041, lng: 34.4937262 };
+const cityIn = lang => CITY.in[lang] || CITY.in.uk, cityName = lang => CITY.name[lang] || CITY.name.uk;
 function genMeta(gen, lang) {
   const it = gen.item, en = lang === "en";
   if (gen.kind === "news") {
@@ -73,14 +77,14 @@ function genMeta(gen, lang) {
   if (gen.kind === "doctor") {
     const name = Core.tr(it, "name", lang), role = Core.tr(it, "role", lang), bio = Core.tr(it, "bio", lang);
     const exp = it.since ? Core.t(lang, "since")(it.since) : it.exp != null ? Core.t(lang, "expLabel")(it.exp) : "";
-    return { title: name + (role ? " — " + role : "") + " | Sava Medical", desc: clip([role, exp].filter(Boolean).join(", ") + ". " + (isPh(bio) ? (en ? "Book an appointment at Sava Medical clinic." : "Запис на прийом у клініці Sava Medical.") : bio), 160), image: it.photo, noindex: isPh(name) };
+    return { title: name + (role ? " — " + role + " " + cityIn(lang) : "") + " | Sava Medical", desc: clip([role, exp].filter(Boolean).join(", ") + ". " + (isPh(bio) ? (en ? "Book an appointment at Sava Medical clinic in Poltava." : "Запис на прийом у клініці Sava Medical у Полтаві.") : bio), 160), image: it.photo, noindex: isPh(name) };
   }
   if (gen.kind === "category") {
     const name = Core.tr(it, "name", lang), list = content.services.filter(s => s.cat === it.id).map(s => Core.tr(s, "name", lang));
-    return { title: name + (en ? " — services and prices" : " — послуги та ціни") + " | Sava Medical", desc: clip(name + ": " + list.join(", ") + ". " + (en ? "Book an appointment at Sava Medical clinic." : "Запис у клініці Sava Medical."), 160), image: "", noindex: false };
+    return { title: name + " " + cityIn(lang) + (en ? " — services and prices" : " — послуги та ціни") + " | Sava Medical", desc: clip(name + " " + cityIn(lang) + ": " + list.join(", ") + ". " + (en ? "Book an appointment at Sava Medical clinic." : "Запис у клініці Sava Medical."), 160), image: "", noindex: false };
   }
   const name = Core.tr(it, "name", lang), price = it.price != null ? (it.priceFrom ? (en ? "from " : "від ") : "") + Core.money(it.price, lang) : "";
-  return { title: name + (price ? (en ? " — price " : " — ціна ") + price : "") + " | Sava Medical", desc: clip([Core.tr(it, "note", lang), Core.plainText(Core.tr(it, "desc", lang)) || Core.plainText(Core.tr(it, "prep", lang))].filter(Boolean).join(". "), 160), image: it.img, noindex: isPh(name) };
+  return { title: name + " " + cityIn(lang) + (price ? (en ? " — price " : " — ціна ") + price : "") + " | Sava Medical", desc: clip([Core.tr(it, "note", lang), Core.plainText(Core.tr(it, "desc", lang)) || Core.plainText(Core.tr(it, "prep", lang))].filter(Boolean).join(". "), 160), image: it.img, noindex: isPh(name) };
 }
 function seoHead(document, lang, page, data, h1, gen) {
   const head = document.head;
@@ -110,7 +114,13 @@ function seoHead(document, lang, page, data, h1, gen) {
   const clinic = { "@type": "MedicalClinic", "@id": SITE_URL + "/#clinic", name: "Sava Medical", url: pageUrl(lang, "index.html"), logo: SITE_URL + "/assets/img/logo-512.png", image: img, description: C.tagline };
   if (phone) clinic.telephone = phone;
   if (real(C.email) && !/example\.com$/.test(C.email)) clinic.email = C.email;
-  if (real(C.address)) clinic.address = { "@type": "PostalAddress", streetAddress: C.address, addressCountry: "UA" };
+  if (real(C.address)) {
+    // Вулиця без назви міста: місто йде окремим полем addressLocality
+    const street = C.address.replace(new RegExp("(^|,)\\s*(м\\.\\s*)?(" + CITY.name.uk + "|" + CITY.name.en + ")\\s*(,|$)", "i"), "$1").replace(/^[\s,]+|[\s,]+$/g, "");
+    clinic.address = { "@type": "PostalAddress", streetAddress: street || C.address, addressLocality: cityName(lang), addressRegion: CITY.region[lang] || CITY.region.uk, addressCountry: "UA" };
+  }
+  clinic.geo = { "@type": "GeoCoordinates", latitude: CITY.lat, longitude: CITY.lng };
+  clinic.areaServed = { "@type": "City", name: cityName(lang) };
   const same = [C.instagram, C.telegram, C.facebook].map(Core.safeLink).filter(u => u && !/\[|%5B/i.test(u)); if (same.length) clinic.sameAs = same;
   if (Core.safeLink(C.maps)) clinic.hasMap = C.maps;
   clinic.medicalSpecialty = ["Neurologic", "PrimaryCare"];

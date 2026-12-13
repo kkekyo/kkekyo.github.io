@@ -3,11 +3,11 @@
   "rev": 8,
   "updated": "2026-12-11T16:44:04.271Z",
   "values": {
-    "clinic.address": "Кучеренка 2а/14",
+    "clinic.address": "м. Полтава, вул. Кучеренка, 2а/14",
     "clinic.maps": "https://maps.app.goo.gl/UYoKT6NMxWg9zPhX9",
     "clinic.phone": "+380 669 679 090",
     "clinic.address@ru": "Кучеренка 2а/14",
-    "clinic.address@en": "Kucherenka 2a/14"
+    "clinic.address@en": "2a/14 Kucherenka St, Poltava"
   },
   "texts": {
     "index.html": [
@@ -96,7 +96,11 @@
       "id": "c-7qc3opitz",
       "page": null,
       "name": "Селективна блокада",
-      "i18n": {}
+      "i18n": {
+        "en": {
+          "name": "Selective blockade"
+        }
+      }
     }
   ],
   "services": [
@@ -418,8 +422,8 @@
           "edu": "Образование: [УЧРЕЖДЕНИЕ, ГОД]\nПовышение квалификации: [КУРСЫ]\nНаправления работы: [ПЕРЕЧЕНЬ]"
         },
         "en": {
-          "name": "[FULL NAME]",
-          "role": "General practitioner",
+          "name": "Oleksandr Savchenko",
+          "role": "Neurosurgeon and traumatologist",
           "bio": "[SHORT BIO]",
           "edu": "Education: [INSTITUTION, YEAR]\nProfessional development: [COURSES]\nAreas of practice: [LIST]"
         }
