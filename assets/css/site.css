@@ -864,7 +864,7 @@ p,li,dd{text-wrap:pretty}
 @media (hover:hover) and (pointer:fine){.scard:hover .scard-ic{transform:rotate(-6deg) scale(1.05)}}
 .scard h3{font-size:1.15rem}
 .pacts .btn{flex:1 1 0;padding:0 10px;min-width:0}
-.team[data-flt-list]{align-items:stretch}
+.team[data-flt-list]{align-items:stretch;grid-template-columns:repeat(auto-fill,minmax(255px,1fr))} /* auto-fill: після фільтра одна картка лишається звичайної ширини, а не на весь ряд */
 .pf-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .detail-main > section > h2,.prep > h2,.art-rel > h2,.pf-main h2{font-size:clamp(1.4rem,2.2vw,1.7rem)}
 @media (max-width:640px){.pf-facts{grid-template-columns:1fr 1fr}.pf-facts dd{font-size:1rem}}
