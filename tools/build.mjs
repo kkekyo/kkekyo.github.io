@@ -68,6 +68,8 @@ const isPh = v => /^\s*\[/.test(String(v || ""));
    Координати — з картки «Медичний центр SavaMedical» у Google Maps. */
 const CITY = { name: { uk: "Полтава", en: "Poltava" }, in: { uk: "у Полтаві", en: "in Poltava" }, region: { uk: "Полтавська область", en: "Poltava Oblast" }, lat: 49.6015041, lng: 34.4937262 };
 /* Інші написання назви — щоб клініку знаходили й за запитами «савамедикал», «сава медікал» тощо (у т. ч. російською) */
+/* Назва сайту в Google (над заголовком у результатах) — як у картці Google Maps */
+const SITE_NAME = "Медичний центр SavaMedical";
 const ALT_NAMES = ["SavaMedical", "Сава Медікал", "Сава Медикал", "Савамедікал", "Савамедикал", "Медичний центр SavaMedical"];
 /* Графік з адмінки («Пн – Чт | 08:00 – 20:00») → schema.org openingHoursSpecification */
 const DAY_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -123,11 +125,11 @@ function seoHead(document, lang, page, data, h1, gen) {
     Core.LANGS.forEach(l => add("link", { rel: "alternate", hreflang: l, href: pageUrl(l, page) }));
     add("link", { rel: "alternate", hreflang: "x-default", href: pageUrl("uk", page) });
   }
-  const og = { "og:type": gen && gen.kind === "news" ? "article" : "website", "og:site_name": "Sava Medical", "og:title": title, "og:description": desc, "og:url": url, "og:image": img, "og:image:width": gm && gm.image ? (gen.kind === "news" ? "1600" : gen.kind === "doctor" ? "900" : "1200") : "1200", "og:image:height": gm && gm.image ? (gen.kind === "news" ? "1000" : gen.kind === "doctor" ? "720" : "750") : "630", "og:image:alt": gm ? clip(h1 || title, 100) : "Sava Medical", "og:locale": Core.LOCALE[lang] };
+  const og = { "og:type": gen && gen.kind === "news" ? "article" : "website", "og:site_name": SITE_NAME, "og:title": title, "og:description": desc, "og:url": url, "og:image": img, "og:image:width": gm && gm.image ? (gen.kind === "news" ? "1600" : gen.kind === "doctor" ? "900" : "1200") : "1200", "og:image:height": gm && gm.image ? (gen.kind === "news" ? "1000" : gen.kind === "doctor" ? "720" : "750") : "630", "og:image:alt": gm ? clip(h1 || title, 100) : "Sava Medical", "og:locale": Core.LOCALE[lang] };
   Object.keys(og).forEach(k => add("meta", { property: k, content: og[k] }));
   Core.LANGS.filter(l => l !== lang).forEach(l => add("meta", { property: "og:locale:alternate", content: Core.LOCALE[l] }));
   add("meta", { name: "twitter:card", content: "summary_large_image" });
-  add("meta", { name: "application-name", content: "Sava Medical" });
+  add("meta", { name: "application-name", content: SITE_NAME });
 
   const C = data.clinic, phone = realPhone(C.phone);
   const clinic = { "@type": "MedicalClinic", "@id": SITE_URL + "/#clinic", name: "Sava Medical", alternateName: ALT_NAMES, url: pageUrl(lang, "index.html"), logo: SITE_URL + "/assets/img/logo-512.png", image: img, description: C.tagline };
@@ -149,7 +151,7 @@ function seoHead(document, lang, page, data, h1, gen) {
   if (page === "prices.html" && priced.length) clinic.hasOfferCatalog = { "@type": "OfferCatalog", name: title, itemListElement: priced.map(s => ({ "@type": "Offer", price: s.price, priceCurrency: "UAH", itemOffered: { "@type": "MedicalProcedure", name: Core.tr(s, "name", lang) } })) };
   const graph = [clinic, { "@type": "WebPage", "@id": url + "#page", url, name: title, description: desc, inLanguage: lang, isPartOf: { "@id": SITE_URL + "/#site" }, about: { "@id": SITE_URL + "/#clinic" } },
     // Назва сайту в результатах Google (замість домену над заголовком) береться з цього вузла на головній
-    { "@type": "WebSite", "@id": SITE_URL + "/#site", url: SITE_URL + "/", name: "Sava Medical", alternateName: ["SavaMedical", "Сава Медікал", "savamedical.com.ua"], inLanguage: lang, publisher: { "@id": SITE_URL + "/#clinic" } }];
+    { "@type": "WebSite", "@id": SITE_URL + "/#site", url: SITE_URL + "/", name: SITE_NAME, alternateName: ["Sava Medical", "SavaMedical", "Сава Медікал"], inLanguage: lang, publisher: { "@id": SITE_URL + "/#clinic" } }];
   if (page !== "index.html") {
     const items = [{ name: Core.t(lang, "home"), item: pageUrl(lang, "index.html") }];
     if (PAGE_PARENT[page]) items.push({ name: Core.t(lang, "services"), item: pageUrl(lang, PAGE_PARENT[page]) });
