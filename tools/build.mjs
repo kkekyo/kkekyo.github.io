@@ -102,7 +102,7 @@ function genMeta(gen, lang) {
     const name = Core.tr(it, "name", lang), list = content.services.filter(s => s.cat === it.id).map(s => Core.tr(s, "name", lang));
     return { title: name + " " + cityIn(lang) + (en ? " — services and prices" : " — послуги та ціни") + " | Sava Medical", desc: clip(name + " " + cityIn(lang) + ": " + list.join(", ") + ". " + (en ? "Book an appointment at Sava Medical clinic." : "Запис у клініці Sava Medical."), 160), image: "", noindex: false };
   }
-  const name = Core.tr(it, "name", lang), price = it.price != null ? (it.priceFrom ? (en ? "from " : "від ") : "") + Core.money(it.price, lang) : "";
+  const name = Core.tr(it, "name", lang), price = Core.priceText(Core.priceOf(it, content), lang);
   return { title: name + " " + cityIn(lang) + (price ? (en ? " — price " : " — ціна ") + price : "") + " | Sava Medical", desc: clip([Core.tr(it, "note", lang), Core.plainText(Core.tr(it, "desc", lang)) || Core.plainText(Core.tr(it, "prep", lang))].filter(Boolean).join(". "), 160), image: it.img, noindex: isPh(name) };
 }
 function seoHead(document, lang, page, data, h1, gen) {
@@ -146,10 +146,12 @@ function seoHead(document, lang, page, data, h1, gen) {
   if (Core.safeLink(C.maps)) clinic.hasMap = C.maps;
   clinic.medicalSpecialty = ["Neurologic", "PrimaryCare"];
   const oh = openingHours(C.hours); if (oh.length) clinic.openingHoursSpecification = oh;
-  const pr = data.services.map(s => s.price).filter(v => v != null); if (pr.length) clinic.priceRange = Math.min(...pr) + "–" + Math.max(...pr) + " UAH";
+  const pr = data.services.flatMap(s => [s.price].concat(data.doctors.filter(d => d.services.includes(s.id)).map(d => Core.docPrice(s, d)))).filter(v => v != null); if (pr.length) clinic.priceRange = Math.min(...pr) + "–" + Math.max(...pr) + " UAH";
   clinic.currenciesAccepted = "UAH";
-  const priced = data.services.filter(s => s.price != null);
-  if (page === "prices.html" && priced.length) clinic.hasOfferCatalog = { "@type": "OfferCatalog", name: title, itemListElement: priced.map(s => ({ "@type": "Offer", price: s.price, priceCurrency: "UAH", itemOffered: { "@type": "MedicalProcedure", name: Core.tr(s, "name", lang) } })) };
+  // ціна, що різниться між лікарями, — AggregateOffer (від/до)
+  const offerOf = (s, extra) => { const p = Core.priceOf(s, data); if (p.price == null) return null; return Object.assign(p.vary ? { "@type": "AggregateOffer", lowPrice: p.price, highPrice: p.max } : { "@type": "Offer", price: p.price }, { priceCurrency: "UAH" }, extra); };
+  const priced = data.services.map(s => offerOf(s, { itemOffered: { "@type": "MedicalProcedure", name: Core.tr(s, "name", lang) } })).filter(Boolean);
+  if (page === "prices.html" && priced.length) clinic.hasOfferCatalog = { "@type": "OfferCatalog", name: title, itemListElement: priced };
   const graph = [clinic, { "@type": "WebPage", "@id": url + "#page", url, name: title, description: desc, inLanguage: lang, isPartOf: { "@id": SITE_URL + "/#site" }, about: { "@id": SITE_URL + "/#clinic" } },
     // Назва сайту в результатах Google (замість домену над заголовком) береться з цього вузла на головній
     { "@type": "WebSite", "@id": SITE_URL + "/#site", url: SITE_URL + "/", name: SITE_NAME, alternateName: ["Sava Medical", "SavaMedical", "Сава Медікал"], inLanguage: lang, publisher: { "@id": SITE_URL + "/#clinic" } }];
@@ -181,7 +183,7 @@ function seoHead(document, lang, page, data, h1, gen) {
   }
   if (gen && gen.kind === "service") {
     const sv = gen.item, o = { "@type": "MedicalProcedure", "@id": url + "#service", name: Core.tr(sv, "name", lang), url, description: desc || undefined, image: sv.img ? SITE_URL + "/" + sv.img : undefined, provider: { "@id": SITE_URL + "/#clinic" } };
-    if (sv.price != null) o.offers = { "@type": "Offer", price: sv.price, priceCurrency: "UAH", url };
+    const of = offerOf(sv, { url }); if (of) o.offers = of;
     if (!Core.isEmptyRich(Core.tr(sv, "prep", lang))) o.preparation = clip(Core.plainText(Core.tr(sv, "prep", lang)), 500);
     graph.push(o);
   }
@@ -215,7 +217,7 @@ function indexPage(document, lang, page, idx) {
 function indexData(lang, data, idx) {
   const catPage = {}; data.categories.forEach(c => { catPage[c.id] = data.links.category[c.id] || "prices.html"; });
   data.categories.forEach(c => { if (data.links.category[c.id] && !c.page) idx.push({ k: "page", t: Core.tr(c, "name", lang), x: clip(Core.t(lang, "catLead").replace("{0}", Core.tr(c, "name", lang)), 200), u: data.links.category[c.id] }); });
-  data.services.forEach(s => idx.push({ k: "service", t: Core.tr(s, "name", lang), x: clip([Core.tr(s, "note", lang), Core.money(s.price, lang)].filter(Boolean).join(" · "), 200), u: data.links.service[s.id] || catPage[s.cat] + "#" + s.id }));
+  data.services.forEach(s => idx.push({ k: "service", t: Core.tr(s, "name", lang), x: clip([Core.tr(s, "note", lang), Core.priceText(Core.priceOf(s, data), lang)].filter(Boolean).join(" · "), 200), u: data.links.service[s.id] || catPage[s.cat] + "#" + s.id }));
   data.doctors.forEach(d => idx.push({ k: "doctor", t: Core.tr(d, "name", lang), x: clip([Core.tr(d, "role", lang), Core.tr(d, "spec", lang), Core.tr(d, "bio", lang)].filter(Boolean).join(" · "), 200), u: data.links.doctor[d.id] || "doctors.html#" + d.id }));
   Core.newsSorted(data.news).forEach(n => idx.push({ k: "news", t: Core.tr(n, "title", lang), x: clip([Core.fmtDate(n.date, lang), Core.tr(n, "excerpt", lang) || Core.plainText(Core.tr(n, "body", lang))].filter(Boolean).join(" · "), 200), u: data.links.news[n.id] }));
 }
