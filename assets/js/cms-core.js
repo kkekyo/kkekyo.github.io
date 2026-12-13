@@ -9,7 +9,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  const LANGS = ["uk", "en"];   // мови сайту (російську версію прибрано за рішенням клініки)
+  const LANGS = ["uk"];   // мова сайту — лише українська (російську, а 2026-12-13 і англійську версії прибрано за рішенням клініки; старі адреси /ru/ і /en/ переадресовуються)
   const LANG_NAMES = { uk: "Українська", ru: "Русский", en: "English" };
   const LANG_SHORT = { uk: "УКР", ru: "РУС", en: "ENG" };
   const LOCALE = { uk: "uk_UA", ru: "ru_UA", en: "en_US" };
@@ -403,7 +403,8 @@
   };
   const ico = (n, cls) => '<svg class="i' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || P.pulse) + "</svg>";
   /* Логотип клініки (знак + «Sava Medical»), вирізаний з офіційного зображення; у підвалі — білий варіант */
-  const logoImg = (ctx, f) => '<img class="logo-img" src="' + esc(ctx.root + "assets/img/" + f) + '" alt="Sava Medical" width="464" height="144" decoding="async">';
+  /* Логотип у WebP (у 2–3 рази легший за PNG); PNG-оригінали лишаються в assets/img для schema.org і як майстер-копії */
+  const logoImg = (ctx, f, lazy) => '<img class="logo-img" src="' + esc(ctx.root + "assets/img/" + f) + '" alt="Sava Medical" width="464" height="144" decoding="async"' + (lazy ? ' loading="lazy"' : ' fetchpriority="high"') + ">";
   const BOOK = "contacts.html#zapys";
   const ext = u => ' href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"';
   const money = (n, lang) => (n == null || n === "" ? t(lang, "price") : Number(n).toLocaleString("uk-UA").replace(/ | /g, " ") + " " + t(lang, "currency"));
@@ -446,10 +447,10 @@
     const year = new Date().getFullYear();
     return {
       utilLeft: ico("pulse") + "<span>" + esc(C.tagline) + "</span>",
-      utilRight: langSwitch(ctx) + '<div class="soc">' + socials(C, L) + '</div><a class="btn btn-acc" href="' + BOOK + '">' + esc(t(L, "book")) + "</a>",
-      headWrap: '<a class="logo" href="./" aria-label="' + esc(t(L, "toHome")) + '">' + logoImg(ctx, "logo.png") + '</a><div class="info"><div class="info-item">' + ico("pin") + "<span>" + esc(C.address) + '</span></div><div class="info-item">' + ico("phone") + "<span>" + phones + '</span></div><div class="info-item">' + ico("clock") + "<span>" + esc(C.hoursShort) + "</span></div></div>",
+      utilRight: (LANGS.length > 1 ? langSwitch(ctx) : "") + '<div class="soc">' + socials(C, L) + '</div><a class="btn btn-acc" href="' + BOOK + '">' + esc(t(L, "book")) + "</a>",
+      headWrap: '<a class="logo" href="./" aria-label="' + esc(t(L, "toHome")) + '">' + logoImg(ctx, "logo.webp") + '</a><div class="info"><div class="info-item">' + ico("pin") + "<span>" + esc(C.address) + '</span></div><div class="info-item">' + ico("phone") + "<span>" + phones + '</span></div><div class="info-item">' + ico("clock") + "<span>" + esc(C.hoursShort) + "</span></div></div>",
       menu,
-      footer: '<div class="wrap"><div class="foot-top"><div class="brand"><a class="logo" href="./" aria-label="' + esc(t(L, "toHome")) + '">' + logoImg(ctx, "logo-white.png") + "</a><p>" + esc(C.footerAbout) + "</p>" + '</div><nav aria-label="' + esc(t(L, "footServices")) + '"><span class="k">' + esc(t(L, "footServices")) + "</span>" +
+      footer: '<div class="wrap"><div class="foot-top"><div class="brand"><a class="logo" href="./" aria-label="' + esc(t(L, "toHome")) + '">' + logoImg(ctx, "logo-white.webp", true) + "</a><p>" + esc(C.footerAbout) + "</p>" + '</div><nav aria-label="' + esc(t(L, "footServices")) + '"><span class="k">' + esc(t(L, "footServices")) + "</span>" +
         data.categories.filter(c => data.links.category[c.id]).map(c => '<a href="' + esc(data.links.category[c.id]) + '">' + esc(tr(c, "name", L)) + "</a>").join("") + '<a href="services.html">' + esc(t(L, "allServices")) + '</a></nav><nav aria-label="' + esc(t(L, "footPatients")) + '"><span class="k">' + esc(t(L, "footPatients")) + '</span><a href="about.html">' + esc(t(L, "about")) + '</a><a href="doctors.html">' + esc(t(L, "doctors")) + '</a><a href="prices.html">' + esc(t(L, "prices")) + '</a><a href="privacy.html">' + esc(t(L, "privacy")) + "</a></nav>" +
         '<div class="col"><span class="k">' + esc(t(L, "contacts")) + "</span><span>" + esc(C.address) + '</span><a href="' + esc(telHref(C.phone)) + '">' + esc(C.phone) + "</a>" + (TG ? "<a" + ext(TG) + ">Telegram</a>" : "") + (IG ? "<a" + ext(IG) + ">Instagram</a>" : "") + "</div></div>" +
         '<p class="disc">' + esc(C.disclaimer) + '</p><div class="foot-bot"><span>© ' + year + " " + esc(C.name) + '</span><span class="credit">' + esc(t(L, "credit")) + ' <a href="https://orangedeveu.github.io/" target="_blank" rel="noopener">OrangeDev</a></span></div></div>',

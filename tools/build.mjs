@@ -1,6 +1,6 @@
 /* Збирання сайту для GitHub Pages (npm run build → папка _site).
-   1) Українські HTML-сторінки — оригінал. Російська й англійська версії (/ru/, /en/) створюються з них
-      за словниками i18n/ru.json та i18n/en.json.
+   1) Українські HTML-сторінки — оригінал. Інші мови (Core.LANGS; зараз лише uk) створювались би з них за словниками i18n/*.json.
+      Для прибраних мов (/ru/, /en/) на старих адресах лишаються заглушки-переадресації на українські сторінки.
    2) У кожну сторінку вписуються дані з content/site.json: шапка й підвал, контакти, лікарі, послуги й ціни,
       змінені в адмінці тексти, SEO-заголовки.
    3) Генеруються SEO-теги (canonical, hreflang, Open Graph, schema.org), sitemap.xml, robots.txt і пошуковий індекс.
@@ -67,12 +67,28 @@ const isPh = v => /^\s*\[/.test(String(v || ""));
 /* Місто клініки — для локального пошуку («невролог у Полтаві»): заголовки згенерованих сторінок і розмітка schema.org.
    Координати — з картки «Медичний центр SavaMedical» у Google Maps. */
 const CITY = { name: { uk: "Полтава", en: "Poltava" }, in: { uk: "у Полтаві", en: "in Poltava" }, region: { uk: "Полтавська область", en: "Poltava Oblast" }, lat: 49.6015041, lng: 34.4937262 };
+/* Інші написання назви — щоб клініку знаходили й за запитами «савамедикал», «сава медікал» тощо (у т. ч. російською) */
+const ALT_NAMES = ["SavaMedical", "Сава Медікал", "Сава Медикал", "Савамедікал", "Савамедикал", "Медичний центр SavaMedical"];
+/* Графік з адмінки («Пн – Чт | 08:00 – 20:00») → schema.org openingHoursSpecification */
+const DAY_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const dayIdx = w => { w = String(w).toLowerCase().replace(/[’'ʼ`]/g, "").trim(); const keys = [["пн", "пон", "mon"], ["вт", "вів", "tue"], ["ср", "сер", "wed"], ["чт", "чет", "thu"], ["пт", "пят", "fri"], ["сб", "суб", "sat"], ["нд", "нед", "sun"]]; return keys.findIndex(k => k.some(x => w.startsWith(x))); };
+function openingHours(rows) {
+  const out = [];
+  (rows || []).forEach(([days, time]) => {
+    const tm = /(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})/.exec(time || ""); if (!tm) return;
+    const parts = String(days).split(/\s*[–—-]\s*/), a = dayIdx(parts[0]), b = parts[1] ? dayIdx(parts[1]) : a; if (a < 0 || b < 0) return;
+    const list = []; for (let i = a; ; i = (i + 1) % 7) { list.push(DAY_EN[i]); if (i === b || list.length > 7) break; }
+    const pad = x => x.padStart(2, "0");
+    out.push({ "@type": "OpeningHoursSpecification", dayOfWeek: list, opens: pad(tm[1]) + ":" + tm[2], closes: pad(tm[3]) + ":" + tm[4] });
+  });
+  return out;
+}
 const cityIn = lang => CITY.in[lang] || CITY.in.uk, cityName = lang => CITY.name[lang] || CITY.name.uk;
 function genMeta(gen, lang) {
   const it = gen.item, en = lang === "en";
   if (gen.kind === "news") {
     const title = Core.tr(it, "title", lang);
-    return { title: clip(title, 70) + (en ? " | Sava Medical news" : " | Новини Sava Medical"), desc: clip(Core.tr(it, "excerpt", lang) || Core.plainText(Core.tr(it, "body", lang)), 160), image: it.cover, noindex: isPh(title) };
+    return { title: clip(title, 64) + " | Sava Medical", desc: clip(Core.tr(it, "excerpt", lang) || Core.plainText(Core.tr(it, "body", lang)), 160), image: it.cover, noindex: isPh(title) };
   }
   if (gen.kind === "doctor") {
     const name = Core.tr(it, "name", lang), role = Core.tr(it, "role", lang), bio = Core.tr(it, "bio", lang);
@@ -103,15 +119,17 @@ function seoHead(document, lang, page, data, h1, gen) {
   head.appendChild(sr);
   const url = pageUrl(lang, page), img = SITE_URL + "/" + (gm && gm.image ? gm.image : "assets/img/og.jpg");
   add("link", { rel: "canonical", href: url });
-  Core.LANGS.forEach(l => add("link", { rel: "alternate", hreflang: l, href: pageUrl(l, page) }));
-  add("link", { rel: "alternate", hreflang: "x-default", href: pageUrl("uk", page) });
+  if (Core.LANGS.length > 1) {
+    Core.LANGS.forEach(l => add("link", { rel: "alternate", hreflang: l, href: pageUrl(l, page) }));
+    add("link", { rel: "alternate", hreflang: "x-default", href: pageUrl("uk", page) });
+  }
   const og = { "og:type": gen && gen.kind === "news" ? "article" : "website", "og:site_name": "Sava Medical", "og:title": title, "og:description": desc, "og:url": url, "og:image": img, "og:image:width": gm && gm.image ? (gen.kind === "news" ? "1600" : gen.kind === "doctor" ? "900" : "1200") : "1200", "og:image:height": gm && gm.image ? (gen.kind === "news" ? "1000" : gen.kind === "doctor" ? "720" : "750") : "630", "og:image:alt": gm ? clip(h1 || title, 100) : "Sava Medical", "og:locale": Core.LOCALE[lang] };
   Object.keys(og).forEach(k => add("meta", { property: k, content: og[k] }));
   Core.LANGS.filter(l => l !== lang).forEach(l => add("meta", { property: "og:locale:alternate", content: Core.LOCALE[l] }));
   add("meta", { name: "twitter:card", content: "summary_large_image" });
 
   const C = data.clinic, phone = realPhone(C.phone);
-  const clinic = { "@type": "MedicalClinic", "@id": SITE_URL + "/#clinic", name: "Sava Medical", url: pageUrl(lang, "index.html"), logo: SITE_URL + "/assets/img/logo-512.png", image: img, description: C.tagline };
+  const clinic = { "@type": "MedicalClinic", "@id": SITE_URL + "/#clinic", name: "Sava Medical", alternateName: ALT_NAMES, url: pageUrl(lang, "index.html"), logo: SITE_URL + "/assets/img/logo-512.png", image: img, description: C.tagline };
   if (phone) clinic.telephone = phone;
   if (real(C.address)) {
     // Вулиця без назви міста: місто йде окремим полем addressLocality
@@ -123,6 +141,9 @@ function seoHead(document, lang, page, data, h1, gen) {
   const same = [C.instagram, C.telegram, C.facebook].map(Core.safeLink).filter(u => u && !/\[|%5B/i.test(u)); if (same.length) clinic.sameAs = same;
   if (Core.safeLink(C.maps)) clinic.hasMap = C.maps;
   clinic.medicalSpecialty = ["Neurologic", "PrimaryCare"];
+  const oh = openingHours(C.hours); if (oh.length) clinic.openingHoursSpecification = oh;
+  const pr = data.services.map(s => s.price).filter(v => v != null); if (pr.length) clinic.priceRange = Math.min(...pr) + "–" + Math.max(...pr) + " UAH";
+  clinic.currenciesAccepted = "UAH";
   const priced = data.services.filter(s => s.price != null);
   if (page === "prices.html" && priced.length) clinic.hasOfferCatalog = { "@type": "OfferCatalog", name: title, itemListElement: priced.map(s => ({ "@type": "Offer", price: s.price, priceCurrency: "UAH", itemOffered: { "@type": "MedicalProcedure", name: Core.tr(s, "name", lang) } })) };
   const graph = [clinic, { "@type": "WebPage", "@id": url + "#page", url, name: title, description: desc, inLanguage: lang, isPartOf: { "@type": "WebSite", "@id": SITE_URL + "/#site", url: SITE_URL + "/", name: "Sava Medical" }, about: { "@id": SITE_URL + "/#clinic" } }];
@@ -139,8 +160,13 @@ function seoHead(document, lang, page, data, h1, gen) {
   }
   if (gen && gen.kind === "news") {
     const n = gen.item;
-    graph.push({ "@type": "NewsArticle", "@id": url + "#article", headline: clip(Core.tr(n, "title", lang), 110), description: desc, inLanguage: lang, mainEntityOfPage: url, image: n.cover ? [SITE_URL + "/" + n.cover] : [img],
-      datePublished: n.date || undefined, author: { "@id": SITE_URL + "/#clinic" }, publisher: { "@id": SITE_URL + "/#clinic" } });
+    // «Корисно знати» — довідкові статті (Article на MedicalWebPage), решта — новини клініки (NewsArticle)
+    const tip = n.cat === "porady";
+    if (tip) graph[1]["@type"] = ["WebPage", "MedicalWebPage"];
+    if (tip && n.date) graph[1].lastReviewed = n.date;
+    graph.push({ "@type": tip ? "Article" : "NewsArticle", "@id": url + "#article", headline: clip(Core.tr(n, "title", lang), 110), description: desc, inLanguage: lang, mainEntityOfPage: url, image: n.cover ? [SITE_URL + "/" + n.cover] : [img],
+      datePublished: n.date || undefined, dateModified: n.date || undefined, author: { "@id": SITE_URL + "/#clinic" }, publisher: { "@id": SITE_URL + "/#clinic" }, isAccessibleForFree: true,
+      articleSection: Core.tr((content.newsCats || []).find(c => c.id === n.cat) || {}, "name", lang) || undefined });
   }
   if (gen && gen.kind === "doctor") {
     const d = gen.item;
@@ -235,6 +261,18 @@ for (const lang of Core.LANGS) {
   for (const g of GEN) { buildPage(g.file, lang, null, g); count++; }
   indexData(lang, data, idx);
   fs.writeFileSync(path.join(OUT, lang === "uk" ? "" : lang, "search.json"), JSON.stringify(idx));
+}
+/* Старі адреси мовних версій (/ru/ прибрано 2026-12-11, /en/ — 2026-12-13): GitHub Pages не вміє серверних переадресацій,
+   тому на місці кожної старої сторінки лежить заглушка з миттєвою переадресацією на українську (Google трактує її як редирект). */
+const OLD_LANGS = ["ru", "en"].filter(l => !Core.LANGS.includes(l));
+const stub = target => '<!doctype html>\n<html lang="uk"><head><meta charset="utf-8"><meta name="robots" content="noindex, follow"><title>Sava Medical</title>' +
+  '<link rel="canonical" href="' + target + '"><meta http-equiv="refresh" content="0; url=' + target + '"><script>location.replace(' + JSON.stringify(target) + ' + location.hash)</script></head>' +
+  '<body><p>Сторінка переїхала: <a href="' + target + '">' + target + "</a></p></body></html>\n";
+for (const l of OLD_LANGS) {
+  fs.mkdirSync(path.join(OUT, l), { recursive: true });
+  for (const p of pages) if (!ONLY_UK.has(p)) fs.writeFileSync(path.join(OUT, l, p), stub(pageUrl("uk", p)));
+  for (const g of GEN) fs.writeFileSync(path.join(OUT, l, g.file), stub(pageUrl("uk", g.file)));
+  fs.writeFileSync(path.join(OUT, l, "search.json"), "[]");
 }
 // sitemap.xml і robots.txt
 const today = (content.updated || new Date().toISOString()).slice(0, 10);

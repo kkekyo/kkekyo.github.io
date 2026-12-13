@@ -103,6 +103,7 @@
   const head = (title, text, extra) => { const d = el("div", "a-head"); const t = el("div"); t.append(el("h3", null, title)); if (text) t.append(el("p", "adm-hint", text)); d.append(t); if (extra) d.append(extra); return d; };
   const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return false; const x = arr[i]; arr[i] = arr[j]; arr[j] = x; return true; };
   const trBox = (item, keys, labels, o) => {
+    if (C.LANGS.length < 2) return document.createDocumentFragment();   // сайт однією мовою — перекладів немає
     const box = el("details", "a-tr"); box.append(el("summary", null, "Переклад англійською"));
     C.LANGS.filter(l => l !== "uk").forEach(l => {
       const g = el("div", "a-tr-l"); g.append(el("b", null, LNAME[l]));
@@ -120,7 +121,7 @@
     const seg = el("div", "a-seg"); seg.setAttribute("role", "radiogroup"); seg.setAttribute("aria-label", "Мова сторінок");
     const grid = el("div", "adm-pages");
     const draw = () => { grid.textContent = ""; PAGES.forEach(([h, n]) => { const a = el("a", "adm-page", n); a.href = (lang === "uk" ? "" : lang + "/") + h + "?edit=1"; grid.append(a); }); };
-    C.LANGS.forEach(l => { const b = el("button", "a-seg-b", LNAME[l]); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(l === lang)); b.addEventListener("click", () => { lang = l; seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-checked", String(x === b))); draw(); }); seg.append(b); });
+    C.LANGS.forEach(l => { const b = el("button", "a-seg-b", LNAME[l]); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(l === lang)); b.addEventListener("click", () => { lang = l; seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-checked", String(x === b))); draw(); }); seg.append(b); }); if (C.LANGS.length < 2) seg.hidden = true;
     draw(); panel.append(seg, grid);
     if (dirty()) panel.append(el("p", "a-warn", "Спочатку збережіть зміни в адмінці — інакше редактор сторінок їх не побачить."));
   }
@@ -296,7 +297,7 @@
       trd.append(fld("Title", inp(en.title || "", v => T("title", v), { max: 200 })), fld("Short description", inp(en.excerpt || "", v => T("excerpt", v), { multi: true, rows: 2, max: 400 })),
         el("b", "a-sub", "Text"), richEditor(en.body || "", v => T("body", v), { dir: "news", owner: n.id, label: "Text (English)" }), el("small", "adm-hint", "Порожньо — на англійській версії буде показано український текст."));
     });
-    f.append(trd);
+    if (C.LANGS.length > 1) f.append(trd);
     li.append(f); li.classList.add("open");
     return li;
   }
@@ -424,7 +425,7 @@
       const en = (s.i18n && s.i18n.en) || {};
       trd.append(el("b", "a-sub", "About"), richEditor(en.desc || "", v => T("desc", v), { dir: "services", owner: s.id, label: "About (English)" }), el("b", "a-sub", "Preparation"), richEditor(en.prep || "", v => T("prep", v), { dir: "services", owner: s.id, label: "Preparation (English)" }));
     });
-    b.append(trd);
+    if (C.LANGS.length > 1) b.append(trd);
     return b;
   }
   function tabServices() {
@@ -461,7 +462,7 @@
     const swap = d => { const o = list[k + d]; if (!o) return; const a = W.services.indexOf(s), b = W.services.indexOf(o); W.services[a] = o; W.services[b] = s; show("services"); touch(); };
     acts.append(btn("↑", "a-icon", () => swap(-1), "Вище"), btn("↓", "a-icon", () => swap(1), "Нижче"),
       btn(C.hasServicePage(s) ? "Сторінка ✓" : "Сторінка", openPage.has(s.id) ? "is-on" : "", () => { if (openPage.has(s.id)) openPage.delete(s.id); else openPage.add(s.id); show("services"); }, "Опис, підготовка, фото — окрема сторінка послуги"),
-      btn("Переклади", openTr.has(s.id) ? "is-on" : "", () => { if (openTr.has(s.id)) openTr.delete(s.id); else openTr.add(s.id); show("services"); }),
+      C.LANGS.length > 1 ? btn("Переклади", openTr.has(s.id) ? "is-on" : "", () => { if (openTr.has(s.id)) openTr.delete(s.id); else openTr.add(s.id); show("services"); }) : "",
       btn("✕", "a-icon a-danger", () => { if (!confirm("Видалити послугу «" + s.name + "»?")) return; W.services.splice(i, 1); show("services"); touch(); }, "Видалити послугу"));
     const main = el("div", "a-sfields"); main.append(name, note);
     r.append(main, pw, acts);
@@ -481,7 +482,7 @@
       const err = el("small", "a-ferr"); err.setAttribute("aria-live", "polite");
       i.addEventListener("blur", () => { const r = C.validateField(f, i.value); err.textContent = r.error || ""; i.setAttribute("aria-invalid", String(!!r.error)); });
       const box = fld(f.label, i, f.type === "hours" ? "Кожен рядок: День | години" : f.key === "clinic.maps" ? "Google Maps → Поділитися → Копіювати посилання" : null); box.append(err);
-      if (f.tr) {
+      if (f.tr && C.LANGS.length > 1) {
         const t = el("details", "a-tr"); t.append(el("summary", null, "Переклад англійською"));
         C.LANGS.filter(l => l !== "uk").forEach(l => { const k = f.key + "@" + l; t.append(fld(LNAME[l], inp(W.values[k] || "", v => setVal(k, f, v, true), { multi, rows: f.type === "hours" ? 4 : 2, max: f.max, ph: C.fieldDef(f, l) }))); });
         box.append(t);
@@ -529,7 +530,7 @@
         }).catch(() => {});
       });
     };
-    C.LANGS.forEach(l => { const b = el("button", "a-seg-b", LNAME[l]); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(l === lang)); b.addEventListener("click", () => { lang = l; seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-checked", String(x === b))); draw(); }); seg.append(b); });
+    C.LANGS.forEach(l => { const b = el("button", "a-seg-b", LNAME[l]); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(l === lang)); b.addEventListener("click", () => { lang = l; seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-checked", String(x === b))); draw(); }); seg.append(b); }); if (C.LANGS.length < 2) seg.hidden = true;
     panel.append(seg, list); draw();
   }
   function setSeo(key, k, v) { const x = C.cleanText(v); W.seo[key] = W.seo[key] || {}; if (x) W.seo[key][k] = x; else delete W.seo[key][k]; if (!Object.keys(W.seo[key]).length) delete W.seo[key]; touch(); }
