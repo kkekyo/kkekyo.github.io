@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -245,12 +246,29 @@ function buildPage(page, lang, idx, gen) {
     s.textContent = jsonForScript({ lang, page, rev: content.rev, texts: content.texts[key] || [] });
     core.parentNode.insertBefore(s, core);
   }
+  // мітка версії для CSS/JS (?v=хеш вмісту): після оновлення сайту браузер не візьме старий стиль з кешу
+  document.querySelectorAll('link[rel="stylesheet"][href], script[src]').forEach(el => {
+    const attr = el.tagName === "LINK" ? "href" : "src", v = el.getAttribute(attr), h = assetHash(v);
+    if (h) el.setAttribute(attr, v + "?v=" + h);
+  });
   let out = document.toString();
   if (!/^<!doctype/i.test(out)) out = "<!doctype html>\n" + out;
   const dir = path.join(OUT, lang === "uk" ? "" : lang);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, page), out);
   return data;
+}
+
+/* ---------- Мітки версій для CSS/JS ---------- */
+const HASHES = new Map();
+function assetHash(url) {
+  const m = /^((?:\.\.\/)*)(assets\/(?:css|js|vendor)\/[^?#]+\.(?:css|js))$/.exec(url || "");
+  if (!m) return "";
+  if (!HASHES.has(m[2])) {
+    const f = path.join(ROOT, m[2]);
+    HASHES.set(m[2], fs.existsSync(f) ? crypto.createHash("sha1").update(fs.readFileSync(f)).digest("hex").slice(0, 10) : "");
+  }
+  return HASHES.get(m[2]);
 }
 
 /* ---------- Запуск ---------- */
