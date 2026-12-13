@@ -175,7 +175,7 @@
   }
   function normCategory(c) {
     if (!c || !ID_RE.test(c.id || "")) return null;
-    return { id: c.id, page: typeof c.page === "string" && /^[a-z0-9-]{1,40}\.html$/.test(c.page) ? c.page : null, slug: slugOf(c.slug), name: str(c.name, 80) || c.id, i18n: normI18n(c.i18n, ["name"], { name: 80 }) };
+    return { id: c.id, page: typeof c.page === "string" && /^[a-z0-9-]{1,40}\.html$/.test(c.page) ? c.page : null, slug: slugOf(c.slug), name: str(c.name, 80) || c.id, img: imgOf(c.img, "categories"), i18n: normI18n(c.i18n, ["name"], { name: 80 }) };
   }
   const IMG_DIR_RE = dir => new RegExp("^assets/img/" + dir + "/[a-z0-9-]{1,80}\\.(webp|jpg|jpeg|png)$");
   const imgOf = (v, dir) => (typeof v === "string" && IMG_DIR_RE(dir).test(v) ? v : "");
@@ -581,8 +581,9 @@
   const miniDoc = (d, ctx, data) => { const L = ctx.lang, href = data.links.doctor[d.id]; return '<a class="mini-doc" href="' + esc(href) + '"><span class="mini-ph">' + (d.photo ? '<img src="' + esc(ctx.root + d.photo) + '" alt="" width="96" height="96" loading="lazy">' : esc(initials(tr(d, "name", L)))) + "</span><span><b>" + esc(tr(d, "name", L)) + "</b><small>" + esc(tr(d, "role", L)) + "</small></span></a>"; };
   function catGrid(ctx, data, withAll) {
     const L = ctx.lang;
-    const card = (href, name, a) => '<a class="svc-card" href="' + esc(href) + '"><div class="svc-img" style="' + a.style + '">' + a.svg + '</div><div class="svc-label">' + esc(name) + "</div></a>";
-    return linkedCats(data).map(c => card(data.links.category[c.id], tr(c, "name", L), art(c.id))).join("") + (withAll ? card("services.html", t(L, "allServices"), art("all")) : "");
+    /* фото напряму (assets/img/categories/*.webp) або, якщо його немає, градієнт з іконкою */
+    const card = (href, name, a, img) => '<a class="svc-card" href="' + esc(href) + '"><div class="svc-img' + (img ? " has-photo" : "") + '" style="' + a.style + '">' + (img ? '<img src="' + esc(ctx.root + img) + '" alt="" width="960" height="720" loading="lazy" decoding="async">' : a.svg) + '</div><div class="svc-label">' + esc(name) + "</div></a>";
+    return linkedCats(data).map(c => card(data.links.category[c.id], tr(c, "name", L), art(c.id), c.img)).join("") + (withAll ? card("services.html", t(L, "allServices"), art("all")) : "");
   }
   const otherCats = (ctx, data, curId) => linkedCats(data).filter(c => c.id !== curId).map(c => '<a class="btn btn-out btn-sm" href="' + esc(data.links.category[c.id]) + '">' + esc(tr(c, "name", ctx.lang)) + "</a>").join("") + '<a class="btn btn-out btn-sm" href="services.html">' + esc(t(ctx.lang, "allServices")) + "</a>";
   function categoryDetail(ctx, data) {
