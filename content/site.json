@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "rev": 8,
-  "updated": "2026-12-11T16:44:04.271Z",
+  "rev": 9,
+  "updated": "2026-12-13T20:00:03.825Z",
   "values": {
     "clinic.address": "м. Полтава, вул. Кучеренка, 2а/14",
     "clinic.maps": "https://maps.app.goo.gl/UYoKT6NMxWg9zPhX9",
@@ -30,6 +30,7 @@
     {
       "id": "konsultaciyi",
       "page": "service-konsultaciyi.html",
+      "slug": "",
       "name": "Консультації",
       "i18n": {
         "ru": {
@@ -43,6 +44,7 @@
     {
       "id": "nevrologiya",
       "page": "service-nevrologiya.html",
+      "slug": "",
       "name": "Неврологія",
       "i18n": {
         "ru": {
@@ -56,6 +58,7 @@
     {
       "id": "neyrokhirurhiya",
       "page": "service-neyrokhirurhiya.html",
+      "slug": "",
       "name": "Нейрохірургія",
       "i18n": {
         "ru": {
@@ -69,6 +72,7 @@
     {
       "id": "diahnostyka",
       "page": "service-diahnostyka.html",
+      "slug": "",
       "name": "Діагностика",
       "i18n": {
         "ru": {
@@ -82,6 +86,7 @@
     {
       "id": "laboratoriya",
       "page": "service-laboratoriya.html",
+      "slug": "",
       "name": "Лабораторія",
       "i18n": {
         "ru": {
@@ -89,16 +94,6 @@
         },
         "en": {
           "name": "Laboratory"
-        }
-      }
-    },
-    {
-      "id": "c-7qc3opitz",
-      "page": null,
-      "name": "Селективна блокада",
-      "i18n": {
-        "en": {
-          "name": "Selective blockade"
         }
       }
     }
@@ -218,6 +213,20 @@
           "note": "Examination, conversation, choice of treatment approach"
         }
       }
+    },
+    {
+      "id": "s-9pdsr8p7c",
+      "cat": "neyrokhirurhiya",
+      "name": "Селективна блокада",
+      "note": "",
+      "price": 5000,
+      "priceFrom": false,
+      "slug": "",
+      "img": "",
+      "dur": "",
+      "desc": "",
+      "prep": "",
+      "i18n": {}
     },
     {
       "id": "s-uzd",
@@ -379,20 +388,6 @@
           "note": "Separate service"
         }
       }
-    },
-    {
-      "id": "s-7qvdmhjm4",
-      "cat": "c-7qc3opitz",
-      "name": "Нейрохірургічна",
-      "note": "",
-      "price": 5000,
-      "priceFrom": false,
-      "slug": "",
-      "img": "",
-      "dur": "",
-      "desc": "",
-      "prep": "",
-      "i18n": {}
     }
   ],
   "doctors": [
@@ -521,6 +516,7 @@
     {
       "id": "klinika",
       "page": null,
+      "slug": "",
       "name": "Новини клініки",
       "i18n": {
         "en": {
@@ -531,6 +527,7 @@
     {
       "id": "porady",
       "page": null,
+      "slug": "",
       "name": "Корисно знати",
       "i18n": {
         "en": {
@@ -541,6 +538,7 @@
     {
       "id": "aktsii",
       "page": null,
+      "slug": "",
       "name": "Акції",
       "i18n": {
         "en": {
