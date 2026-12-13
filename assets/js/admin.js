@@ -321,7 +321,7 @@
   /* ---------- Лікарі ---------- */
   let openDoc = null;
   function tabDoctors() {
-    const add = btn("+ Додати лікаря", "a-primary", () => { const d = { id: C.uid("d-"), slug: "", name: "Нове ім'я лікаря", role: "", spec: "", qual: "", since: null, exp: null, bio: "", edu: "", photo: "", home: false, services: [], i18n: {} }; W.doctors.push(d); openDoc = d.id; show("doctors"); touch(); const f = panel.querySelector("#" + d.id + " input"); if (f) { f.focus(); f.select(); } });
+    const add = btn("+ Додати лікаря", "a-primary", () => { const d = { id: C.uid("d-"), slug: "", name: "Нове ім'я лікаря", role: "", spec: "", qual: "", since: null, exp: null, bio: "", edu: "", photo: "", home: false, services: [], prices: {}, i18n: {} }; W.doctors.push(d); openDoc = d.id; show("doctors"); touch(); const f = panel.querySelector("#" + d.id + " input"); if (f) { f.focus(); f.select(); } });
     panel.append(head("Лікарі", "Порядок тут — це порядок на сайті. «На головній» — лікарі, яких видно на головній сторінці (до 4).", add));
     const list = el("ol", "a-list");
     W.doctors.forEach((d, i) => list.append(doctorItem(d, i)));
@@ -394,10 +394,18 @@
       const list = W.services.filter(x => x.cat === c.id); if (!list.length) return;
       chk.append(el("b", null, c.name));
       list.forEach(sv => { const cb = el("input"); cb.type = "checkbox"; cb.id = id("ds"); cb.checked = d.services.indexOf(sv.id) >= 0;
-        cb.addEventListener("change", () => { d.services = d.services.filter(x => x !== sv.id); if (cb.checked) d.services.push(sv.id); touch(); });
-        const lb = el("label"); lb.htmlFor = cb.id; lb.append(cb, el("span", null, sv.name)); chk.append(lb); });
+        d.prices = d.prices || {};
+        // власна ціна лікаря; порожнє поле — ціна з прайсу
+        const own = d.prices[sv.id];
+        const pi = inp(own == null ? "" : String(own), v => { const n = v.trim() === "" ? null : Math.round(Number(v)); if (n === null || !isFinite(n) || n < 0) delete d.prices[sv.id]; else d.prices[sv.id] = n; pw.classList.toggle("is-own", sv.id in d.prices); touch(); }, { type: "number", min: 0, maxN: 1000000, ph: sv.price == null ? "Уточнюйте" : String(sv.price) });
+        pi.setAttribute("aria-label", "Ціна лікаря за «" + sv.name + "», грн. Порожньо — як у прайсі" + (sv.price == null ? "" : " (" + sv.price + " ₴)"));
+        pi.title = "Порожньо — ціна з прайсу" + (sv.price == null ? " («Уточнюйте»)" : ": " + sv.price + " ₴");
+        const pw = el("span", "a-dprice" + (own != null ? " is-own" : "")); pw.append(pi, el("span", null, "₴")); pw.hidden = !cb.checked;
+        cb.addEventListener("change", () => { d.services = d.services.filter(x => x !== sv.id); if (cb.checked) d.services.push(sv.id); else { delete d.prices[sv.id]; pi.value = ""; pw.classList.remove("is-own"); } pw.hidden = !cb.checked; touch(); });
+        const lb = el("label"); lb.htmlFor = cb.id; lb.append(cb, el("span", null, sv.name));
+        const row = el("div", "a-dsv"); row.append(lb, pw); chk.append(row); });
     });
-    f.append(el("b", "a-sub", "Фото"), ph, el("b", "a-sub", "Послуги лікаря"), el("small", "adm-hint", "Відмічені послуги з цінами з'являться на сторінці лікаря."), chk,
+    f.append(el("b", "a-sub", "Фото"), ph, el("b", "a-sub", "Послуги лікаря"), el("small", "adm-hint", "Відмічені послуги з цінами з'являться на сторінці лікаря. Праворуч можна вказати ціну саме цього лікаря; якщо поле порожнє (сіра цифра), береться ціна з вкладки «Послуги й ціни»."), chk,
       slugField(d, "likar-", () => isPh(d.name) ? "" : d.name),
       trBox(d, ["name", "role", "spec", "qual", "bio", "edu"], ["ПІБ", "Спеціальність", "Галузь", "Кваліфікація", "Коротко про лікаря", "Освіта та досвід"], { bio: { multi: true }, edu: { multi: true, rows: 4 } }));
     li.append(f); li.classList.add("open");

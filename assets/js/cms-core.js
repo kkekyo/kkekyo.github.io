@@ -188,6 +188,12 @@
       slug: slugOf(s.slug), img: imgOf(s.img, "services"), dur: str(s.dur, 60), desc: str(s.desc, 60000), prep: str(s.prep, 60000),
       i18n: normI18n(s.i18n, ["name", "note", "dur", "desc", "prep"], { name: 160, note: 200, dur: 60, desc: 60000, prep: 60000 }) };
   }
+  /* Власні ціни лікаря: { "<id послуги>": грн }. Немає запису — діє ціна з прайсу (services[].price). */
+  function normPrices(v) {
+    const o = {};
+    if (v && typeof v === "object" && !Array.isArray(v)) Object.keys(v).slice(0, 200).forEach(k => { const n = v[k] === null || v[k] === "" ? NaN : Number(v[k]); if (ID_RE.test(k) && isFinite(n) && n >= 0) o[k] = Math.round(n); });
+    return o;
+  }
   function normDoctor(d) {
     if (!d || !ID_RE.test(d.id || "") || typeof d.name !== "string" || !d.name.trim()) return null;
     const e = d.exp === null || d.exp === "" || d.exp === undefined ? null : Number(d.exp);
@@ -197,6 +203,7 @@
       since: y === null || !isFinite(y) || y < 1950 || y > THIS_YEAR ? null : Math.round(y),
       exp: e === null || !isFinite(e) || e < 0 || e > 80 ? null : Math.round(e), bio: str(d.bio, 1500), edu: str(d.edu, 2000), photo, home: !!d.home,
       services: Array.isArray(d.services) ? d.services.filter(x => typeof x === "string" && ID_RE.test(x)).slice(0, 200) : [],
+      prices: normPrices(d.prices),
       i18n: normI18n(d.i18n, ["name", "role", "spec", "qual", "bio", "edu"], { name: 120, role: 80, spec: 60, qual: 160, bio: 1500, edu: 2000 }) };
   }
   function normNews(n) {
@@ -222,7 +229,7 @@
     const cats = new Set(x.categories.map(k => k.id));
     x.services = x.services.filter(s => cats.has(s.cat));
     const sids = new Set(x.services.map(k => k.id));
-    x.doctors.forEach(d => { d.services = d.services.filter(id => sids.has(id)); });
+    x.doctors.forEach(d => { d.services = d.services.filter(id => sids.has(id)); Object.keys(d.prices).forEach(k => { if (d.services.indexOf(k) < 0) delete d.prices[k]; }); });
     // версія 1: ціни зберігались за назвою послуги
     if (c.prices && typeof c.prices === "object" && !Array.isArray(c.services)) Object.keys(c.prices).forEach(name => { const v = c.prices[name]; x.services.forEach(s => { if (norm(s.name) === norm(name)) s.price = v === null ? null : Number(v); }); });
     return x;
@@ -408,6 +415,20 @@
   const BOOK = "contacts.html#zapys";
   const ext = u => ' href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"';
   const money = (n, lang) => (n == null || n === "" ? t(lang, "price") : Number(n).toLocaleString("uk-UA").replace(/ | /g, " ") + " " + t(lang, "currency"));
+  /* Ціна послуги в конкретного лікаря: його власна, а якщо не задана — з прайсу */
+  const docPrice = (s, d) => (d && d.prices && d.prices[s.id] != null ? d.prices[s.id] : s.price);
+  const docsOf = (s, data) => ((data && data.doctors) || []).filter(d => d.services.indexOf(s.id) >= 0);
+  /* Що показати пацієнту: у лікаря — його ціна; загалом — мінімальна серед лікарів, які надають послугу («від», якщо ціни різні) */
+  function priceOf(s, data, d) {
+    if (d) return { price: docPrice(s, d), from: !!s.priceFrom, vary: false };
+    const vals = docsOf(s, data).map(x => docPrice(s, x)).filter(v => v != null);
+    if (!vals.length) return { price: s.price, from: !!s.priceFrom, vary: false };
+    const min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    return { price: min, max, from: !!s.priceFrom || min !== max, vary: min !== max };
+  }
+  const fromWord = L => (L === "en" ? "from" : L === "ru" ? "от" : "від");
+  const priceHtml = (p, L, req) => (p.price != null && p.from ? "<small>" + fromWord(L) + "</small> " : "") + esc(p.price == null && req ? t(L, "onRequest") : money(p.price, L));
+  const priceText = (p, L) => (p.price == null ? "" : (p.from ? fromWord(L) + " " : "") + money(p.price, L));
   const UK_ONLY = ["404.html", "admin.html"];
   const langHref = (ctx, l) => { const p = UK_ONLY.indexOf(ctx.page) >= 0 || ctx.page === "index.html" ? "" : ctx.page; return (ctx.root + (l === "uk" ? "" : l + "/") + p) || "./"; };
 
@@ -500,17 +521,17 @@
       (exp ? '<span class="badge">' + esc(exp) + "</span>" : "") + (bio && !/^\[/.test(bio) ? '<p class="bio">' + esc(clipText(bio, 160)) + "</p>" : "") +
       '<div class="pacts">' + (href ? '<a class="btn btn-blue btn-sm" href="' + esc(href) + '">' + esc(t(L, "details")) + "</a>" : "") + '<a class="btn btn-out btn-sm" href="' + BOOK + '">' + esc(t(L, "bookShort")) + "</a></div></div></article>";
   }
-  function serviceRow(s, ctx, data) {
-    const L = ctx.lang, note = tr(s, "note", L), href = data && data.links.service[s.id];
-    return '<div class="row" id="' + esc(s.id) + '"><div><div class="name">' + (href ? '<a href="' + esc(href) + '">' + esc(tr(s, "name", L)) + "</a>" : esc(tr(s, "name", L))) + "</div>" + (note ? '<div class="note">' + esc(note) + "</div>" : "") + '</div><div class="price' + (s.price == null ? " na" : "") + '">' + (s.price != null && s.priceFrom ? '<small>' + (L === "en" ? "from" : L === "ru" ? "от" : "від") + "</small> " : "") + esc(money(s.price, L)) + '</div><a class="btn btn-out btn-sm" href="' + BOOK + '">' + esc(t(L, "bookShort")) + "</a></div>";
+  function serviceRow(s, ctx, data, doc) {
+    const L = ctx.lang, note = tr(s, "note", L), href = data && data.links.service[s.id], p = priceOf(s, data, doc);
+    return '<div class="row" id="' + esc(s.id) + '"><div><div class="name">' + (href ? '<a href="' + esc(href) + '">' + esc(tr(s, "name", L)) + "</a>" : esc(tr(s, "name", L))) + "</div>" + (note ? '<div class="note">' + esc(note) + "</div>" : "") + '</div><div class="price' + (p.price == null ? " na" : "") + '">' + priceHtml(p, L) + '</div><a class="btn btn-out btn-sm" href="' + BOOK + '">' + esc(t(L, "bookShort")) + "</a></div>";
   }
   const serviceHref = (s, data) => data.links.service[s.id] || (data.links.category[s.cat] || "prices.html") + "#" + s.id;
   function serviceCard(s, ctx, data) {
-    const L = ctx.lang, a = art(s.cat), href = serviceHref(s, data), note = tr(s, "note", L);
+    const L = ctx.lang, a = art(s.cat), href = serviceHref(s, data), note = tr(s, "note", L), p = priceOf(s, data);
     return '<article class="scard" data-flt-item data-cat="' + esc(s.cat) + '" data-q="' + qAttr([tr(s, "name", L), note, catName(data.categories, s.cat, L)]) + '">' +
       (s.img ? '<div class="scard-img"><img src="' + esc(ctx.root + s.img) + '" alt="" width="800" height="500" loading="lazy" decoding="async"></div>' : "") +
       '<div class="scard-b"><div class="scard-h">' + (s.img ? "" : '<span class="scard-ic" style="' + a.style + '">' + a.svg + "</span>") + '<span class="tag">' + esc(catName(data.categories, s.cat, L)) + '</span></div><h3><a href="' + esc(href) + '">' + esc(tr(s, "name", L)) + "</a></h3>" + (note ? "<p>" + esc(note) + "</p>" : "") +
-      '<div class="scard-f"><span class="price' + (s.price == null ? " na" : "") + '">' + (s.price != null && s.priceFrom ? "<small>" + (L === "en" ? "from" : "від") + "</small> " : "") + esc(money(s.price, L)) + '</span><span class="more">' + esc(t(L, "details")) + ARROW + "</span></div></div></article>";
+      '<div class="scard-f"><span class="price' + (p.price == null ? " na" : "") + '">' + priceHtml(p, L) + '</span><span class="more">' + esc(t(L, "details")) + ARROW + "</span></div></div></article>";
   }
   function newsCard(n, ctx, data) {
     const L = ctx.lang, href = data.links.news[n.id] || "news.html", ex = tr(n, "excerpt", L) || clipText(plainText(tr(n, "body", L)), 170);
@@ -556,21 +577,21 @@
       '<div class="pf-main">' + (facts.length ? '<dl class="pf-facts">' + facts.map(f => "<div><dt>" + esc(f[0]) + "</dt><dd>" + esc(f[1]) + "</dd></div>").join("") + "</dl>" : "") +
       (bio ? '<section><h2>' + esc(t(L, "aboutDoctor")) + '</h2><p class="pf-bio">' + esc(bio).replace(/\n/g, "<br>") + "</p></section>" : "") +
       (lines.length ? '<section><h2>' + esc(t(L, "edu")) + '</h2><ul class="checks">' + lines.map(l => "<li>" + esc(l) + "</li>").join("") + "</ul></section>" : "") +
-      (svcs.length ? '<section><h2>' + esc(t(L, "servicesPrices")) + '</h2><div class="rows">' + svcs.map(s => serviceRow(s, ctx, data)).join("") + "</div></section>" : "") +
+      (svcs.length ? '<section><h2>' + esc(t(L, "servicesPrices")) + '</h2><div class="rows">' + svcs.map(s => serviceRow(s, ctx, data, d)).join("") + "</div></section>" : "") +
       '<div><a class="btn btn-out" href="doctors.html">← ' + esc(t(L, "allDoctors")) + "</a></div></div></div>";
   }
   function serviceDetail(ctx, data) {
     const L = ctx.lang, s = ctx.item, note = tr(s, "note", L), dur = tr(s, "dur", L), a = art(s.cat);
     const desc = sanitizeRich(tr(s, "desc", L), { root: ctx.root, alt: tr(s, "name", L) }), prep = sanitizeRich(tr(s, "prep", L), { root: ctx.root, alt: tr(s, "name", L) });
-    const docs = data.doctors.filter(d => d.services.indexOf(s.id) >= 0);
+    const docs = docsOf(s, data), p = priceOf(s, data);
     const sim = data.services.filter(x => x.cat === s.cat && x.id !== s.id).sort((x, y) => (data.links.service[y.id] ? 1 : 0) - (data.links.service[x.id] ? 1 : 0)).slice(0, 3);
     return '<div class="detail"><div class="detail-main">' +
       '<div class="svc-top">' + '<div class="svc-pic" style="' + a.style + '">' + (s.img ? '<img src="' + esc(ctx.root + s.img) + '" alt="' + esc(tr(s, "name", L)) + '" width="1200" height="750" decoding="async" fetchpriority="high">' : a.svg) + "</div>" +
-      '<div class="svc-facts">' + (note ? '<p class="lead">' + esc(note) + "</p>" : "") + '<dl><div><dt>' + esc(t(L, "cost")) + '</dt><dd class="price' + (s.price == null ? " na" : "") + '">' + (s.price != null && s.priceFrom ? "<small>" + (L === "en" ? "from" : "від") + "</small> " : "") + esc(s.price == null ? t(L, "onRequest") : money(s.price, L)) + "</dd></div>" +
+      '<div class="svc-facts">' + (note ? '<p class="lead">' + esc(note) + "</p>" : "") + '<dl><div><dt>' + esc(t(L, "cost")) + '</dt><dd class="price' + (p.price == null ? " na" : "") + '">' + priceHtml(p, L, true) + "</dd></div>" +
       (dur ? "<div><dt>" + esc(t(L, "duration")) + "</dt><dd>" + esc(dur) + "</dd></div>" : "") + '</dl><a class="btn btn-acc" href="' + BOOK + '">' + esc(t(L, "book")) + "</a></div></div>" +
       (desc ? "<section><h2>" + esc(t(L, "svcAbout")) + '</h2><div class="prose">' + desc + "</div></section>" : "") +
       (prep ? '<section class="prep"><h2>' + esc(t(L, "prep")) + '</h2><div class="prose">' + prep + '</div><div class="callout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/></svg><p>' + esc(t(L, "prepNote")) + "</p></div></section>" : "") +
-      (docs.length ? "<section><h2>" + esc(t(L, "whoDoes")) + '</h2><div class="mini-docs">' + docs.map(d => { const href = data.links.doctor[d.id]; return '<a class="mini-doc" href="' + esc(href) + '"><span class="mini-ph">' + (d.photo ? '<img src="' + esc(ctx.root + d.photo) + '" alt="" width="96" height="96" loading="lazy">' : esc(initials(tr(d, "name", L)))) + "</span><span><b>" + esc(tr(d, "name", L)) + "</b><small>" + esc(tr(d, "role", L)) + "</small></span></a>"; }).join("") + "</div></section>" : "") +
+      (docs.length ? "<section><h2>" + esc(t(L, "whoDoes")) + '</h2><div class="mini-docs">' + docs.map(d => { const href = data.links.doctor[d.id]; return '<a class="mini-doc" href="' + esc(href) + '"><span class="mini-ph">' + (d.photo ? '<img src="' + esc(ctx.root + d.photo) + '" alt="" width="96" height="96" loading="lazy">' : esc(initials(tr(d, "name", L)))) + "</span><span><b>" + esc(tr(d, "name", L)) + "</b><small>" + esc(tr(d, "role", L)) + "</small>" + (p.vary ? '<em class="mini-pr">' + priceHtml(priceOf(s, data, d), L, true) + "</em>" : "") + "</span></a>"; }).join("") + "</div></section>" : "") +
       (sim.length ? "<section><h2>" + esc(t(L, "similar")) + '</h2><div class="scards scards-sm">' + sim.map(x => serviceCard(x, ctx, data)).join("") + "</div></section>" : "") +
       '</div><aside class="side">' + renderBlock("side", {}, ctx, data) + "</aside></div>";
   }
@@ -651,5 +672,5 @@
   const pageKey = (lang, page) => (lang === "uk" ? "" : lang + "/") + page;
 
   return { LANGS, LANG_NAMES, LANG_SHORT, LOCALE, UI, t, plural, FIELDS, BY_KEY, fieldDef, fieldValue, clinicFrom, validateField, parseHours, DEFAULTS, tr, emptyContent, normalize, uid,
-    sanitizeInline, sanitizeRich, plainText, isEmptyRich, clipText, richImages, translit, slugify, fmtDate, todayISO, genPages, linksOf, newsSorted, hasServicePage, readMin, GEN_PARENT, EDIT_SEL, EDIT_SKIP, norm, cleanText, cleanMulti, esc, scan, applyTexts, telHref, safeLink, money, ico, renderChrome, renderBlock, renderPage, doctorCard, serviceRow, initials, pageKey, BOOK };
+    sanitizeInline, sanitizeRich, plainText, isEmptyRich, clipText, richImages, translit, slugify, fmtDate, todayISO, genPages, linksOf, newsSorted, hasServicePage, readMin, GEN_PARENT, EDIT_SEL, EDIT_SKIP, norm, cleanText, cleanMulti, esc, scan, applyTexts, telHref, safeLink, money, docPrice, priceOf, priceText, ico, renderChrome, renderBlock, renderPage, doctorCard, serviceRow, initials, pageKey, BOOK };
 });
