@@ -939,3 +939,9 @@ p,li,dd{text-wrap:pretty}
 
 /* Текст під відгуками: чіткіший на синьому тлі */
 .rv-cta p{color:#fff;font-size:1.02rem;font-weight:500;line-height:1.6}
+
+/* Лікарі на головній: картки не розтягуються на весь ряд, коли лікарів мало (1–3), а стоять по центру */
+.team[data-render="team-home"]{grid-template-columns:repeat(auto-fit,minmax(255px,272px));justify-content:center}
+@media (max-width:640px){.team[data-render="team-home"]{grid-template-columns:minmax(0,420px)}}
+/* «за відгуками на Google Maps» біля оцінки — білим */
+.rv-head .rv-sum{color:#fff;font-weight:500} /* перебиває .sec-head p (сірий) */
