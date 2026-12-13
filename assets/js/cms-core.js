@@ -161,7 +161,9 @@
   };
   const clone = o => JSON.parse(JSON.stringify(o));
   /* поле запису мовою lang (з запасним варіантом українською) */
-  const tr = (item, k, lang) => { if (lang !== "uk" && item && item.i18n && item.i18n[lang] && typeof item.i18n[lang][k] === "string" && item.i18n[lang][k].trim()) return item.i18n[lang][k]; return item ? item[k] : ""; };
+  // Переклад поля; заглушку перекладу («[FULL NAME]») не показуємо, якщо українське поле вже заповнене
+  const isStub = v => /^\s*\[/.test(String(v || ""));
+  const tr = (item, k, lang) => { if (lang !== "uk" && item && item.i18n && item.i18n[lang] && typeof item.i18n[lang][k] === "string" && item.i18n[lang][k].trim() && !(isStub(item.i18n[lang][k]) && item[k] && !isStub(item[k]))) return item.i18n[lang][k]; return item ? item[k] : ""; };
 
   /* ---------- Нормалізація контенту (також переносить старий формат версії 1) ---------- */
   const PAGE_KEY_RE = /^(?:(?:ru|en)\/)?[a-z0-9-]{1,40}\.html$/;

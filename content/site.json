@@ -3,11 +3,11 @@
   "rev": 9,
   "updated": "2026-12-13T20:00:03.825Z",
   "values": {
-    "clinic.address": "Кучеренка 2а/14",
+    "clinic.address": "м. Полтава, вул. Кучеренка, 2а/14",
     "clinic.maps": "https://maps.app.goo.gl/UYoKT6NMxWg9zPhX9",
     "clinic.phone": "+380 669 679 090",
     "clinic.address@ru": "Кучеренка 2а/14",
-    "clinic.address@en": "Kucherenka 2a/14"
+    "clinic.address@en": "2a/14 Kucherenka St, Poltava"
   },
   "texts": {
     "index.html": [
@@ -417,8 +417,8 @@
           "edu": "Образование: [УЧРЕЖДЕНИЕ, ГОД]\nПовышение квалификации: [КУРСЫ]\nНаправления работы: [ПЕРЕЧЕНЬ]"
         },
         "en": {
-          "name": "[FULL NAME]",
-          "role": "General practitioner",
+          "name": "Oleksandr Savchenko",
+          "role": "Neurosurgeon and traumatologist",
           "bio": "[SHORT BIO]",
           "edu": "Education: [INSTITUTION, YEAR]\nProfessional development: [COURSES]\nAreas of practice: [LIST]"
         }

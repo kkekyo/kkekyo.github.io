@@ -652,6 +652,8 @@ p,li,dd{text-wrap:pretty}
 .info-item{min-width:0}
 .info-item:nth-child(2),.info-item:nth-child(3){flex:none;white-space:nowrap}
 .info-item:first-child span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:34ch}
+/* На вузьких десктопах (1021–1240px) адреса з містом ділиться на 2 рядки, а не обрізається до «м. Полтава, вул.…» */
+@media (min-width:1021px) and (max-width:1240px){.head .wrap{gap:18px}.info-item{padding-inline:16px;gap:10px}.info-item:first-child span{min-width:19ch}}
 
 /* ===== v3: Новини, фахівці, каталог послуг (2026-12) ===== */
 /* Фільтр: пошук + чіпси */
