@@ -113,7 +113,6 @@ function seoHead(document, lang, page, data, h1, gen) {
   const C = data.clinic, phone = realPhone(C.phone);
   const clinic = { "@type": "MedicalClinic", "@id": SITE_URL + "/#clinic", name: "Sava Medical", url: pageUrl(lang, "index.html"), logo: SITE_URL + "/assets/img/logo-512.png", image: img, description: C.tagline };
   if (phone) clinic.telephone = phone;
-  if (real(C.email) && !/example\.com$/.test(C.email)) clinic.email = C.email;
   if (real(C.address)) {
     // Вулиця без назви міста: місто йде окремим полем addressLocality
     const street = C.address.replace(new RegExp("(^|,)\\s*(м\\.\\s*)?(" + CITY.name.uk + "|" + CITY.name.en + ")\\s*(,|$)", "i"), "$1").replace(/^[\s,]+|[\s,]+$/g, "");

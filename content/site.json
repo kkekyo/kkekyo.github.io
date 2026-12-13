@@ -7,7 +7,9 @@
     "clinic.maps": "https://maps.app.goo.gl/UYoKT6NMxWg9zPhX9",
     "clinic.phone": "+380 669 679 090",
     "clinic.address@ru": "Кучеренка 2а/14",
-    "clinic.address@en": "2a/14 Kucherenka St, Poltava"
+    "clinic.address@en": "2a/14 Kucherenka St, Poltava",
+    "clinic.hours_short": "Пн – Чт 08:00–20:00, Пт до 18:00",
+    "clinic.hours": "Пн – Чт | 08:00 – 20:00\nП’ятниця | 08:00 – 18:00\nСубота | вихідний\nНеділя | вихідний"
   },
   "texts": {
     "index.html": [
