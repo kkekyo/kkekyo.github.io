@@ -248,6 +248,15 @@ function buildPage(page, lang, idx, gen) {
     s.textContent = jsonForScript({ lang, page, rev: content.rev, texts: content.texts[key] || [] });
     core.parentNode.insertBefore(s, core);
   }
+  // адаптивні картинки: якщо поруч лежать зменшені копії (<назва>-w480.webp, -w800.webp), додаємо srcset/sizes —
+  // телефон бере файл у 3–8 разів легший замість повнорозмірного
+  document.querySelectorAll("img[src]").forEach(img => {
+    if (img.hasAttribute("srcset")) return;
+    const set = imgSrcset(img.getAttribute("src"));
+    if (!set) return;
+    img.setAttribute("srcset", set);
+    img.setAttribute("sizes", imgSizes(img));
+  });
   // мітка версії для CSS/JS (?v=хеш вмісту): після оновлення сайту браузер не візьме старий стиль з кешу
   document.querySelectorAll('link[rel="stylesheet"][href], script[src]').forEach(el => {
     const attr = el.tagName === "LINK" ? "href" : "src", v = el.getAttribute(attr), h = assetHash(v);
@@ -259,6 +268,43 @@ function buildPage(page, lang, idx, gen) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, page), out);
   return data;
+}
+
+/* ---------- Адаптивні картинки ---------- */
+const SRCSETS = new Map();
+function webpWidth(buf) {
+  if (buf.length < 30 || buf.toString("ascii", 0, 4) !== "RIFF" || buf.toString("ascii", 8, 12) !== "WEBP") return 0;
+  const kind = buf.toString("ascii", 12, 16);
+  if (kind === "VP8 ") return buf.readUInt16LE(26) & 0x3fff;
+  if (kind === "VP8L") return 1 + (((buf[22] & 0x3f) << 8) | buf[21]);
+  if (kind === "VX8X" || kind === "VP8X") return 1 + buf.readUIntLE(24, 3);
+  return 0;
+}
+function imgSrcset(url) {
+  const m = /^((?:\.\.\/)*)(assets\/img\/(?:categories|doctors|news|services)\/([a-z0-9-]+))\.webp$/.exec(url || "");
+  if (!m || /-w\d+$/.test(m[3])) return "";
+  if (!SRCSETS.has(m[2])) {
+    const dir = path.join(ROOT, path.dirname(m[2])), base = path.basename(m[2]);
+    let out = "";
+    try {
+      const full = path.join(ROOT, m[2] + ".webp"), w = webpWidth(fs.readFileSync(full));
+      const vars = fs.readdirSync(dir).map(f => { const x = new RegExp("^" + base + "-w(\\d+)\\.webp$").exec(f); return x ? +x[1] : 0; }).filter(v => v && (!w || v < w)).sort((a, b) => a - b);
+      if (vars.length && w) out = vars.map(v => m[2] + "-w" + v + ".webp " + v + "w").concat(m[2] + ".webp " + w + "w").join(", ");
+    } catch (e) { out = ""; }
+    SRCSETS.set(m[2], out);
+  }
+  const set = SRCSETS.get(m[2]);
+  return set ? set.split(", ").map(x => m[1] + x).join(", ") : "";
+}
+function imgSizes(img) {
+  const p = img.parentNode, cls = c => p && p.classList && p.classList.contains(c), inside = sel => !!(img.closest && img.closest(sel));
+  if (cls("svc-img")) return "(max-width:640px) 48vw, 380px";
+  if (cls("mini-ph")) return "64px";
+  if (inside(".pf-card")) return "(max-width:640px) 92vw, 420px";
+  if (cls("portrait")) return "(max-width:640px) 62vw, 300px";
+  if (cls("ncard-img") || cls("scard-img")) return "(max-width:640px) 62vw, 400px"; // 62vw: на екранах 3x беремо ~2x, різниці не видно, а файл утричі легший
+  if (cls("art-cover")) return "(max-width:900px) 100vw, 860px";
+  return "(max-width:900px) 100vw, 760px";
 }
 
 /* ---------- Мітки версій для CSS/JS ---------- */

@@ -264,14 +264,21 @@ function initReveal() {
       if (!en.isIntersecting) return;
       const e = en.target; io.unobserve(e);
       e.style.setProperty("--i", String(Math.min(k++, 6)));
-      e.classList.add("in");
-      // після появи прибираємо службові класи: інакше .rv.in{transform:none} перебиває натискання (:active) і наведення карток
+      // картка з'являється, коли її фото вже завантажене й декодоване (але чекаємо не довше 900 мс)
+      const pics = Array.from(e.querySelectorAll("img")).filter(i => !(i.complete && i.naturalWidth));
+      pics.forEach(i => { i.loading = "eager"; });
+      const ready = pics.length ? Promise.race([Promise.all(pics.map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))), new Promise(r => setTimeout(r, 900))]) : null;
       let done = false; const fin = () => { if (done) return; done = true; e.classList.remove("rv", "in"); e.style.removeProperty("--i"); };
+      const show = () => { e.classList.add("in"); setTimeout(fin, 1200); };
+      if (ready) ready.then(() => requestAnimationFrame(show)); else show();
+      // після появи прибираємо службові класи: інакше .rv.in{transform:none} перебиває натискання (:active) і наведення карток
       e.addEventListener("transitionend", ev => { if (ev.target === e && ev.propertyName === "transform") fin(); });
-      setTimeout(fin, 1200);
     });
   }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
   els.forEach(e => { if (e.getBoundingClientRect().top < vh * 0.92) return; e.classList.add("rv"); io.observe(e); });
+  // фото починають вантажитись заздалегідь, за ~1,5 екрана до появи (Safari з loading="lazy" чекає надто довго)
+  const pre = new IntersectionObserver(entries => entries.forEach(en => { if (!en.isIntersecting) return; pre.unobserve(en.target); en.target.loading = "eager"; }), { rootMargin: "0px 0px 150% 0px" });
+  document.querySelectorAll('#main img[loading="lazy"]').forEach(i => pre.observe(i));
 }
 
 /* ===== ПОДІЛИТИСЯ НОВИНОЮ ===== */
